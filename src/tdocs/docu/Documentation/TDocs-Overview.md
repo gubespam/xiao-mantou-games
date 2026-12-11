@@ -19,8 +19,8 @@ remaining settings sections. Start at the
 - **Documentation** renders the published Markdown guides. Use Contents to
 	return to the index; selecting a guide updates the `doc` URL parameter, so
 	browser Back and Forward move between documentation pages.
-- **Settings** manages TDocs users, New Feature Notifications, and tab
-	preferences. Pinned Files remains a placeholder for later settings work.
+- **Settings** provides New Feature Notifications, tab preferences, and Users.
+	“Your Tabs” remains deferred.
 
 ## Users and Settings
 

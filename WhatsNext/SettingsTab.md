@@ -2,7 +2,6 @@
 Create a new tab that allows the user to change the following settings.
 This is only a list. Details about each settings are included in later sections of this document.
 - "New Feature Notifications"
-- "Pinned Files"
 - "Tabs"
 - "Users"
 - "Your Tabs" (do not implement yet) <<<< TODO add details for this

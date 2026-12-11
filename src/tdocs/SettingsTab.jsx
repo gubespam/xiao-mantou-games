@@ -17,8 +17,6 @@ import {
 } from "./featureNotifications.js";
 import "./SettingsTab.css";
 
-const PLACEHOLDER_MESSAGE = "Settings for this section will be available in a later phase.";
-
 function SettingsSection({ title, children }) {
   return (
     <section className="tdocs-settings-section">
@@ -199,10 +197,6 @@ function SettingsTab({
         >
           Dismiss All
         </button>
-      </SettingsSection>
-
-      <SettingsSection title="Pinned Files">
-        <p>{PLACEHOLDER_MESSAGE}</p>
       </SettingsSection>
 
       <SettingsSection title="Tabs">
