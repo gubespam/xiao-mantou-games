@@ -2,7 +2,8 @@
 
 TDocs is the file and folder workspace in Xiao Mantou Games. Its tabs provide
 file browsing and editing, trash-can recovery, saved Smart Folder searches, and
-this navigable documentation. Start at the
+this navigable documentation. Settings includes user management and the
+remaining settings sections. Start at the
 [documentation contents](../Main.md).
 
 ## Tabs
@@ -18,6 +19,19 @@ this navigable documentation. Start at the
 - **Documentation** renders the published Markdown guides. Use Contents to
 	return to the index; selecting a guide updates the `doc` URL parameter, so
 	browser Back and Forward move between documentation pages.
+- **Settings** manages TDocs users. New Feature Notifications, Pinned Files,
+	and Tabs are visible as placeholders while those settings are developed.
+
+## Users and Settings
+
+The Users section lists usernames alphabetically. Add users with the plus
+button, edit a name directly, and choose the current user with its radio
+control. Switching users asks for confirmation and reloads the current route
+with that user's complete TDocs data. Renaming a user migrates their scoped
+storage keys; if the renamed user was current, TDocs reloads using the new
+name. Deleting a user requires typing the exact lowercase word `delete`.
+Deleting the current user selects another remaining user before reloading, and
+the final user cannot be deleted.
 
 Select a tab in the tab bar to change views. The active tab is represented by
 the `tab` URL query parameter; if it is absent, TDocs opens Trashes.
@@ -44,6 +58,7 @@ TDocs reads and writes the file tree, trash cans, Smart Folders, macros, and
 trash automation's last-run timestamp in browser `localStorage`. These values
 are stored under a per-user namespace. The initial **Default User** receives
 existing TDocs values through a one-time migration; the global users registry
-remains outside the per-user namespace. This data belongs to the current
+and current-user pointer remain outside the per-user namespace. Deleting a user
+removes their scoped TDocs values. This data belongs to the current
 browser profile and site storage. It is not a cloud sync or a backup; clearing
 that browser storage can remove it.

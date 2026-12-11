@@ -2,11 +2,17 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   DEFAULT_USER,
+  CURRENT_USER_STORAGE_KEY,
   LEGACY_TDOCS_STORAGE_KEYS,
   USERS_STORAGE_KEY,
   USER_STORAGE_MIGRATION_KEY,
+  addUserToStorage,
+  deleteUserFromStorage,
   getUserStorageKey,
   initializeTDocsStorage,
+  loadCurrentUserFromStorage,
+  renameUserInStorage,
+  setCurrentUserInStorage,
 } from "./storageNamespace.js";
 import {
   buildInitialTree,
@@ -31,6 +37,9 @@ function createStorage(initialEntries = []) {
     },
     setItem(key, value) {
       values.set(key, String(value));
+    },
+    removeItem(key) {
+      values.delete(key);
     },
     values,
   };
@@ -57,6 +66,99 @@ test("initialization adds Default User to an existing global registry", () => {
     storage.getItem(USERS_STORAGE_KEY),
     JSON.stringify([DEFAULT_USER, "Morgan"]),
   );
+});
+
+test("the current-user pointer is initialized and validated against the registry", () => {
+  const storage = createStorage();
+  const users = initializeTDocsStorage(storage);
+
+  assert.equal(loadCurrentUserFromStorage(storage, users), DEFAULT_USER);
+  assert.equal(storage.getItem(CURRENT_USER_STORAGE_KEY), DEFAULT_USER);
+  assert.equal(addUserToStorage(storage, "Riley").success, true);
+  assert.equal(setCurrentUserInStorage(storage, "Riley"), true);
+  assert.equal(setCurrentUserInStorage(storage, "Missing User"), false);
+  assert.equal(loadCurrentUserFromStorage(storage), "Riley");
+  storage.setItem(CURRENT_USER_STORAGE_KEY, "Missing User");
+  assert.equal(loadCurrentUserFromStorage(storage), DEFAULT_USER);
+});
+
+test("user creation rejects blank, padded, and duplicate names", () => {
+  const storage = createStorage();
+  initializeTDocsStorage(storage);
+
+  assert.equal(addUserToStorage(storage, " ").success, false);
+  assert.equal(addUserToStorage(storage, " Riley ").success, false);
+  assert.equal(addUserToStorage(storage, "riley").success, true);
+  assert.deepEqual(addUserToStorage(storage, "Riley"), {
+    success: false,
+    reason: "duplicate-username",
+  });
+});
+
+test("renaming migrates scoped storage and the current-user pointer", () => {
+  const storage = createStorage();
+  initializeTDocsStorage(storage);
+  addUserToStorage(storage, "Riley");
+  setCurrentUserInStorage(storage, "Riley");
+  storage.setItem(getUserStorageKey("Riley", "files"), '{"tree":true}');
+  storage.setItem(getUserStorageKey("Riley", "trash-cans"), '[{"id":"can"}]');
+
+  const result = renameUserInStorage(storage, "Riley", "Sam");
+
+  assert.equal(result.success, true);
+  assert.deepEqual(result.users, [DEFAULT_USER, "Sam"]);
+  assert.equal(result.currentUser, "Sam");
+  assert.equal(storage.getItem(CURRENT_USER_STORAGE_KEY), "Sam");
+  assert.equal(storage.getItem(getUserStorageKey("Sam", "files")), '{"tree":true}');
+  assert.equal(storage.getItem(getUserStorageKey("Sam", "trash-cans")), '[{"id":"can"}]');
+  assert.equal(storage.getItem(getUserStorageKey("Riley", "files")), null);
+});
+
+test("rename conflicts and invalid names leave registry and source data intact", () => {
+  const storage = createStorage();
+  initializeTDocsStorage(storage);
+  addUserToStorage(storage, "Riley");
+  addUserToStorage(storage, "Sam");
+  storage.setItem(getUserStorageKey("Riley", "files"), "source");
+  storage.setItem(getUserStorageKey("Sam", "files"), "destination");
+  storage.setItem(getUserStorageKey("Taylor", "files"), "orphan");
+
+  assert.equal(renameUserInStorage(storage, "Riley", "Sam").reason, "duplicate-username");
+  assert.equal(renameUserInStorage(storage, "Riley", "Taylor").reason, "storage-conflict");
+  assert.equal(renameUserInStorage(storage, "Riley", "  ").reason, "invalid-username");
+  assert.equal(storage.getItem(getUserStorageKey("Riley", "files")), "source");
+  assert.equal(storage.getItem(getUserStorageKey("Taylor", "files")), "orphan");
+});
+
+test("renaming Default User does not recreate its old registry entry", () => {
+  const storage = createStorage();
+  initializeTDocsStorage(storage);
+
+  assert.equal(renameUserInStorage(storage, DEFAULT_USER, "Personal").success, true);
+  assert.deepEqual(initializeTDocsStorage(storage), ["Personal"]);
+  storage.setItem(CURRENT_USER_STORAGE_KEY, "Missing User");
+  assert.equal(loadCurrentUserFromStorage(storage), "Personal");
+});
+
+test("deletion removes only the target user's data and never removes the last user", () => {
+  const storage = createStorage();
+  initializeTDocsStorage(storage);
+  addUserToStorage(storage, "Riley");
+  setCurrentUserInStorage(storage, "Riley");
+  storage.setItem(getUserStorageKey("Riley", "files"), "riley-data");
+  storage.setItem(getUserStorageKey(DEFAULT_USER, "files"), "default-data");
+
+  const deleted = deleteUserFromStorage(storage, "Riley");
+  assert.equal(deleted.success, true);
+  assert.deepEqual(deleted.users, [DEFAULT_USER]);
+  assert.equal(deleted.currentUser, DEFAULT_USER);
+  assert.equal(storage.getItem(CURRENT_USER_STORAGE_KEY), DEFAULT_USER);
+  assert.equal(storage.getItem(getUserStorageKey("Riley", "files")), null);
+  assert.equal(storage.getItem(getUserStorageKey(DEFAULT_USER, "files")), "default-data");
+  assert.deepEqual(deleteUserFromStorage(storage, DEFAULT_USER), {
+    success: false,
+    reason: "last-user",
+  });
 });
 
 test("legacy data migrates once without replacing scoped values or removing legacy data", () => {

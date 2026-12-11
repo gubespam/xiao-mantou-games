@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import "./TDocs.css";
 import TabsBar from "./TabsBar.jsx";
+import SettingsTab from "./SettingsTab.jsx";
 import TrashesPage from "./trashes/TrashesPage.jsx";
 import FilesPage from "./files/FilesPage.jsx";
 import SmartFoldersPage from "./smartfolders/SmartFoldersPage.jsx";
@@ -25,8 +26,8 @@ import {
   TRASH_CANS_AUTOMATION_INTERVAL_MS,
 } from "./trashes/trashCanAutomation.js";
 import {
-  DEFAULT_USER,
   initializeTDocsStorage,
+  loadCurrentUserFromStorage,
 } from "./storageNamespace.js";
 import {
   loadMacrosFromStorage,
@@ -99,8 +100,8 @@ function PlaceholderTabScreen({ title, message }) {
 }
 
 function TDocs() {
-  const username = DEFAULT_USER;
-  initializeTDocsStorage(window.localStorage);
+  const initializedUsers = initializeTDocsStorage(window.localStorage);
+  const username = loadCurrentUserFromStorage(window.localStorage, initializedUsers);
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = searchParams.get("tab") ?? "trashes";
   const filesPath = getPathFromSearchParams(searchParams);
@@ -589,6 +590,12 @@ function TDocs() {
       label: "Documentation",
       component: DocumentationPage,
       props: {},
+    },
+    {
+      id: "settings",
+      label: "Settings",
+      component: SettingsTab,
+      props: { currentUser: username },
     },
   ];
 
