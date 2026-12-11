@@ -19,8 +19,8 @@ remaining settings sections. Start at the
 - **Documentation** renders the published Markdown guides. Use Contents to
 	return to the index; selecting a guide updates the `doc` URL parameter, so
 	browser Back and Forward move between documentation pages.
-- **Settings** manages TDocs users and New Feature Notifications. Pinned Files
-	and Tabs remain placeholders for later settings work.
+- **Settings** manages TDocs users, New Feature Notifications, and tab
+	preferences. Pinned Files remains a placeholder for later settings work.
 
 ## Users and Settings
 
@@ -40,7 +40,12 @@ user. The static feature catalogue is maintained in `newFeatures.json`, as
 required by the Settings specification.
 
 Select a tab in the tab bar to change views. The active tab is represented by
-the `tab` URL query parameter; if it is absent, TDocs opens Trashes.
+the `tab` URL query parameter. An explicit valid `tab` link takes precedence.
+On a fresh root TDocs load with no explicit tab, TDocs opens the default tab
+selected in Settings. In Settings, drag a tab row to change tab order and use
+its radio button to choose the default. These preferences are stored separately
+for each TDocs user. Invalid, removed, or disabled tab IDs fall back to a valid
+available tab.
 
 ## URL state
 

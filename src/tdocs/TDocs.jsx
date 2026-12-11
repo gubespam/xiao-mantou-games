@@ -30,6 +30,11 @@ import {
   loadCurrentUserFromStorage,
 } from "./storageNamespace.js";
 import {
+  loadTabPreferences,
+  normalizeTabPreferences,
+  resolveActiveTab,
+} from "./tabPreferences.js";
+import {
   loadMacrosFromStorage,
   loadSmartFoldersFromStorage,
   loadTrashCansFromStorage,
@@ -42,6 +47,16 @@ function getPathFromSearchParams(searchParams) {
   const path = searchParams.get("path");
   return path ? path.split("/").filter(Boolean) : [];
 }
+
+const CANONICAL_TABS = [
+  { id: "trashes", label: "Trashes" },
+  { id: "files", label: "Files" },
+  { id: "edit", label: "Edit File" },
+  { id: "smartfolders", label: "Smart Folders" },
+  { id: "macros", label: "Macros" },
+  { id: "documentation", label: "Documentation" },
+  { id: "settings", label: "Settings" },
+];
 
 function EditFilePage({ selectedFile, onClose, onContentChange }) {
   if (!selectedFile) {
@@ -103,7 +118,6 @@ function TDocs() {
   const initializedUsers = initializeTDocsStorage(window.localStorage);
   const username = loadCurrentUserFromStorage(window.localStorage, initializedUsers);
   const [searchParams, setSearchParams] = useSearchParams();
-  const activeTab = searchParams.get("tab") ?? "trashes";
   const filesPath = getPathFromSearchParams(searchParams);
   const selectedTrashCanId = searchParams.get("trash") || null;
   const selectedMacroId = searchParams.get("macro") || null;
@@ -122,6 +136,14 @@ function TDocs() {
     loadMacrosFromStorage(window.localStorage, username),
   );
   const [recording, setRecording] = useState(null);
+  const [tabPreferences, setTabPreferences] = useState(() =>
+    loadTabPreferences(
+      window.localStorage,
+      username,
+      CANONICAL_TABS,
+      CANONICAL_TABS,
+    ),
+  );
   const [macroDialogIntent, setMacroDialogIntent] = useState(null);
   const [playback, setPlayback] = useState(null);
   const recordingRef = useRef(null);
@@ -595,17 +617,39 @@ function TDocs() {
       id: "settings",
       label: "Settings",
       component: SettingsTab,
-      props: { currentUser: username },
+      props: {},
     },
   ];
 
-  const activeTabEntry = tabs.find((tab) => tab.id === activeTab);
+  const availableTabs = tabs.filter((tab) => !tab.disabled);
+  const normalizedTabPreferences = normalizeTabPreferences(
+    tabPreferences,
+    CANONICAL_TABS,
+    availableTabs,
+  );
+  const tabsById = new Map(tabs.map((tab) => [tab.id, tab]));
+  const orderedTabs = normalizedTabPreferences.order
+    .map((tabId) => tabsById.get(tabId))
+    .filter(Boolean);
+  for (const tab of tabs) {
+    if (!orderedTabs.includes(tab)) {
+      orderedTabs.push(tab);
+    }
+  }
+
+  const activeTab = resolveActiveTab(
+    searchParams.get("tab"),
+    normalizedTabPreferences,
+    CANONICAL_TABS,
+    availableTabs,
+  );
+  const activeTabEntry = orderedTabs.find((tab) => tab.id === activeTab);
   const ActiveScreen = activeTabEntry?.component ?? FileEditText;
 
   return (
     <div className="tdocs-base">
       <TabsBar
-        tabs={tabs}
+        tabs={orderedTabs}
         activeTab={activeTab}
         inert={playback?.status === "playing" ? "" : undefined}
         onSelect={(tabId) => {
@@ -625,6 +669,13 @@ function TDocs() {
         {
           <ActiveScreen
             {...(activeTabEntry?.props ?? {})}
+            {...(activeTab === "settings" ? {
+              currentUser: username,
+              canonicalTabs: CANONICAL_TABS,
+              availableTabs,
+              tabPreferences: normalizedTabPreferences,
+              onTabPreferencesChange: setTabPreferences,
+            } : {})}
             selectedFile={selectedFile}
             onClose={() => setSelectedFile(null)}
             onContentChange={handleFileContentChange}

@@ -73,6 +73,44 @@
   gap: 0.5rem;
 }
 
+.tdocs-settings-tab-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.tdocs-settings-tab-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid #2d3d2d;
+  border-radius: 8px;
+  background: #132013;
+  color: #f4f7f4;
+  cursor: grab;
+}
+
+.tdocs-settings-tab-row:active {
+  cursor: grabbing;
+}
+
+.tdocs-settings-tab-drag {
+  width: 1.5rem;
+  color: #91a391;
+  letter-spacing: -0.2rem;
+  user-select: none;
+}
+
+.tdocs-settings-tab-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.tdocs-settings-tab-row input[type="radio"] {
+  accent-color: #47b85b;
+}
+
 .tdocs-settings-user-row {
   display: flex;
   align-items: center;

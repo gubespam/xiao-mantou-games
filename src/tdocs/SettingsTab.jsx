@@ -8,6 +8,9 @@ import {
 } from "./storageNamespace.js";
 import newFeatures from "./newFeatures.json";
 import {
+  saveTabPreferences,
+} from "./tabPreferences.js";
+import {
   getVisibleFeatures,
   loadDismissedFeatureKeys,
   saveDismissedFeatureKeys,
@@ -25,7 +28,13 @@ function SettingsSection({ title, children }) {
   );
 }
 
-function SettingsTab({ currentUser }) {
+function SettingsTab({
+  currentUser,
+  canonicalTabs,
+  availableTabs,
+  tabPreferences,
+  onTabPreferencesChange,
+}) {
   const [users, setUsers] = useState(() => loadUsersFromStorage(window.localStorage));
   const [dismissedFeatureKeys, setDismissedFeatureKeys] = useState(
     () => loadDismissedFeatureKeys(window.localStorage, currentUser),
@@ -36,6 +45,32 @@ function SettingsTab({ currentUser }) {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
   const visibleFeatures = getVisibleFeatures(newFeatures, dismissedFeatureKeys);
+  const [draggedTabId, setDraggedTabId] = useState(null);
+  const [tabError, setTabError] = useState("");
+
+  function setTabPreference(nextPreferences) {
+    if (!saveTabPreferences(window.localStorage, currentUser, nextPreferences)) {
+      setTabError("Could not save tab preferences. Please try again.");
+      return;
+    }
+    setTabError("");
+    onTabPreferencesChange(nextPreferences);
+  }
+
+  function reorderTab(sourceId, targetId) {
+    if (!sourceId || sourceId === targetId) {
+      return;
+    }
+    const nextOrder = [...tabPreferences.order];
+    const sourceIndex = nextOrder.indexOf(sourceId);
+    const targetIndex = nextOrder.indexOf(targetId);
+    if (sourceIndex < 0 || targetIndex < 0) {
+      return;
+    }
+    nextOrder.splice(sourceIndex, 1);
+    nextOrder.splice(targetIndex, 0, sourceId);
+    setTabPreference({ ...tabPreferences, order: nextOrder });
+  }
 
   function dismissFeatures(keys) {
     const nextKeys = [...new Set([...dismissedFeatureKeys, ...keys])];
@@ -171,7 +206,49 @@ function SettingsTab({ currentUser }) {
       </SettingsSection>
 
       <SettingsSection title="Tabs">
-        <p>{PLACEHOLDER_MESSAGE}</p>
+        {tabError ? <p className="tdocs-settings-error" role="alert">{tabError}</p> : null}
+        <div className="tdocs-settings-tab-list" role="list">
+          {tabPreferences.order
+            .map((tabId) => canonicalTabs.find((tab) => tab.id === tabId))
+            .filter((tab) => tab && availableTabs.some((available) => available.id === tab.id))
+            .map((tab) => (
+              <div
+                className="tdocs-settings-tab-row"
+                role="listitem"
+                key={tab.id}
+                draggable
+                onDragStart={(event) => {
+                  setDraggedTabId(tab.id);
+                  event.dataTransfer.effectAllowed = "move";
+                }}
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  reorderTab(draggedTabId, tab.id);
+                  setDraggedTabId(null);
+                }}
+              >
+                <span
+                  className="tdocs-settings-tab-drag"
+                  aria-label={`Drag ${tab.label}`}
+                  title="Drag to reorder"
+                >
+                  ⋮⋮
+                </span>
+                <span className="tdocs-settings-tab-name">{tab.label}</span>
+                <input
+                  aria-label={`Default tab: ${tab.label}`}
+                  type="radio"
+                  name="tdocs-default-tab"
+                  checked={tabPreferences.defaultTab === tab.id}
+                  onChange={() => setTabPreference({
+                    ...tabPreferences,
+                    defaultTab: tab.id,
+                  })}
+                />
+              </div>
+            ))}
+        </div>
       </SettingsSection>
 
       <SettingsSection title="Users">

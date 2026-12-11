@@ -11,6 +11,7 @@ export const TDocsStorageSuffixes = Object.freeze({
   macros: "macros",
   trashCanAutomation: "trash-cans-automation",
   dismissedFeatures: "dismissed-features",
+  tabPreferences: "tab-preferences",
 });
 
 export const LEGACY_TDOCS_STORAGE_KEYS = Object.freeze({
