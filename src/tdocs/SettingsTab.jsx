@@ -12,6 +12,7 @@ import {
 } from "./tabPreferences.js";
 import {
   getVisibleFeatures,
+  initializeDismissedFeatureKeys,
   loadDismissedFeatureKeys,
   saveDismissedFeatureKeys,
 } from "./featureNotifications.js";
@@ -92,6 +93,15 @@ function SettingsTab({
       setUserError(result.reason === "duplicate-username"
         ? "That username already exists."
         : "Enter a username without leading or trailing spaces.");
+      return;
+    }
+
+    if (!initializeDismissedFeatureKeys(window.localStorage, username.trim(), newFeatures)) {
+      const rollback = deleteUserFromStorage(window.localStorage, username.trim());
+      setUsers(rollback.success ? rollback.users : result.users);
+      setUserError(rollback.success
+        ? "Could not initialize feature notifications; the user was not added."
+        : "The user was created, but feature notifications could not be initialized.");
       return;
     }
 

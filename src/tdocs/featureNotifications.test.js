@@ -3,6 +3,7 @@ import test from "node:test";
 import newFeatures from "./newFeatures.json" with { type: "json" };
 import {
   getVisibleFeatures,
+  initializeDismissedFeatureKeys,
   loadDismissedFeatureKeys,
   saveDismissedFeatureKeys,
 } from "./featureNotifications.js";
@@ -49,6 +50,20 @@ test("dismissed feature keys persist separately for each user", () => {
     storage.getItem(getUserStorageKey("Default User", TDocsStorageSuffixes.dismissedFeatures)),
     '["settings"]',
   );
+});
+
+test("new users start with every feature in the current catalogue dismissed", () => {
+  const storage = createStorage();
+  initializeTDocsStorage(storage);
+  addUserToStorage(storage, "Riley");
+
+  assert.equal(
+    initializeDismissedFeatureKeys(storage, "Riley", newFeatures),
+    true,
+  );
+  const dismissedKeys = newFeatures.map((feature) => feature.key);
+  assert.deepEqual(loadDismissedFeatureKeys(storage, "Riley"), dismissedKeys);
+  assert.deepEqual(getVisibleFeatures(newFeatures, dismissedKeys), []);
 });
 
 test("dismissal storage follows user rename and is removed when a user is deleted", () => {

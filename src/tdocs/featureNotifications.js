@@ -39,6 +39,11 @@ export function saveDismissedFeatureKeys(storage, username, keys) {
   }
 }
 
+export function initializeDismissedFeatureKeys(storage, username, catalogue) {
+  const featureKeys = getVisibleFeatures(catalogue, []).map((feature) => feature.key);
+  return saveDismissedFeatureKeys(storage, username, featureKeys);
+}
+
 export function getVisibleFeatures(catalogue, dismissedKeys) {
   const dismissed = new Set(
     Array.isArray(dismissedKeys)

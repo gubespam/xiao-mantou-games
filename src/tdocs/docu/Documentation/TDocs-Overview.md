@@ -36,7 +36,8 @@ the final user cannot be deleted.
 New Feature Notifications lists newly delivered TDocs features, including
 Settings, multiple-user support, and Tab Preferences. Dismiss a feature
 individually or dismiss all visible features; dismissed notifications are stored
-separately for each user. The static feature catalogue is maintained in
+separately for each user. New users start with all features in the current
+catalogue marked as dismissed. The static feature catalogue is maintained in
 `newFeatures.json`, as required by the Settings specification.
 
 Select a tab in the tab bar to change views. The active tab is represented by

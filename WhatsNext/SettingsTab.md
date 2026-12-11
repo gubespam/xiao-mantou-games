@@ -21,6 +21,7 @@ At the bottom, there is a button to "Dismiss All".
 
 ### Data Model
 Store the list of dismissed items in local storage. Each feature has a string feature key in the JSON file and the local storage dismiss list.
+When a user is created, initialize that user's dismissed list with all feature keys currently in the JSON catalogue.
 
 ## Tabs
 Allows the user to reorder the tabs of the application.
