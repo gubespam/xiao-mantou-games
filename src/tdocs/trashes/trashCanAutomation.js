@@ -1,6 +1,10 @@
 import { restoreItem } from "../files/fileSystemService.js";
+import {
+  DEFAULT_USER,
+  getUserStorageKey,
+  TDocsStorageSuffixes,
+} from "../storageNamespace.js";
 
-export const TRASH_CANS_AUTOMATION_STORAGE_KEY = "tdocs-trash-cans-automation";
 export const TRASH_CANS_AUTOMATION_INTERVAL_MS = 60 * 60 * 1000;
 
 function getDeleteAfterMs(settings) {
@@ -17,12 +21,17 @@ export function runTrashCanAutomation({
   tree,
   trashCans = [],
   storage,
+  username = DEFAULT_USER,
   now = Date.now(),
 }) {
   const storageObject =
     storage ?? (typeof window !== "undefined" ? window.localStorage : null);
+  const storageKey = getUserStorageKey(
+    username,
+    TDocsStorageSuffixes.trashCanAutomation,
+  );
   const lastRunValue = storageObject?.getItem?.(
-    TRASH_CANS_AUTOMATION_STORAGE_KEY,
+    storageKey,
   );
   const lastRunMs = lastRunValue ? Number(lastRunValue) : NaN;
   const shouldRun =
@@ -82,7 +91,7 @@ export function runTrashCanAutomation({
   }
 
   storageObject?.setItem?.(
-    TRASH_CANS_AUTOMATION_STORAGE_KEY,
+    storageKey,
     String(now),
   );
 

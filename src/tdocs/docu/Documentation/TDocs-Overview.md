@@ -40,7 +40,10 @@ Editorial planning files are not published pages.
 
 ## Local data
 
-TDocs reads and writes the file tree, trash cans, Smart Folders, and trash
-automation's last-run timestamp in browser `localStorage`. This data belongs
-to the current browser profile and site storage. It is not a cloud sync or a
-backup; clearing that browser storage can remove it.
+TDocs reads and writes the file tree, trash cans, Smart Folders, macros, and
+trash automation's last-run timestamp in browser `localStorage`. These values
+are stored under a per-user namespace. The initial **Default User** receives
+existing TDocs values through a one-time migration; the global users registry
+remains outside the per-user namespace. This data belongs to the current
+browser profile and site storage. It is not a cloud sync or a backup; clearing
+that browser storage can remove it.

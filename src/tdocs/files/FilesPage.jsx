@@ -18,7 +18,14 @@ import {
   updateWebLink,
 } from './fileSystemService';
 
-function FilesPage({ tree, onTreeChange, onOpenFile, trashCans = [], onTrashCansChange = () => {} }) {
+function FilesPage({
+  tree,
+  username,
+  onTreeChange,
+  onOpenFile,
+  trashCans = [],
+  onTrashCansChange = () => {},
+}) {
   const [directoryTree, setDirectoryTree] = useState(tree);
   const [currentPath, setCurrentPath] = useState([]);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -41,9 +48,9 @@ function FilesPage({ tree, onTreeChange, onOpenFile, trashCans = [], onTrashCans
   }, [tree]);
 
   useEffect(() => {
-    saveTreeToStorage(directoryTree, window.localStorage);
+    saveTreeToStorage(directoryTree, window.localStorage, username);
     onTreeChange?.(directoryTree);
-  }, [directoryTree, onTreeChange]);
+  }, [directoryTree, onTreeChange, username]);
 
   useEffect(() => {
     if (promptKind) {

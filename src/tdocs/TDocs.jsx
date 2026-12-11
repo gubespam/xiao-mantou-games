@@ -24,65 +24,18 @@ import {
   runTrashCanAutomation,
   TRASH_CANS_AUTOMATION_INTERVAL_MS,
 } from "./trashes/trashCanAutomation.js";
-
-const TRASH_CANS_STORAGE_KEY = "tdocs-trash-cans";
-const SMART_FOLDERS_STORAGE_KEY = "tdocs-smart-folders";
-const MACROS_STORAGE_KEY = "tdocs-macros";
-
-function getDefaultTrashCans() {
-  return [];
-}
-
-function loadTrashCansFromStorage(storage) {
-  try {
-    const rawValue = storage?.getItem?.(TRASH_CANS_STORAGE_KEY);
-
-    if (!rawValue) {
-      return getDefaultTrashCans();
-    }
-
-    const parsedValue = JSON.parse(rawValue);
-    if (!Array.isArray(parsedValue) || parsedValue.length === 0) {
-      return getDefaultTrashCans();
-    }
-
-    return parsedValue;
-  } catch (error) {
-    return getDefaultTrashCans();
-  }
-}
-
-function saveTrashCansToStorage(trashCans, storage) {
-  storage?.setItem?.(TRASH_CANS_STORAGE_KEY, JSON.stringify(trashCans));
-}
-
-function loadSmartFoldersFromStorage(storage) {
-  try {
-    const rawValue = storage?.getItem?.(SMART_FOLDERS_STORAGE_KEY);
-    const parsedValue = rawValue ? JSON.parse(rawValue) : [];
-    return Array.isArray(parsedValue) ? parsedValue : [];
-  } catch (error) {
-    return [];
-  }
-}
-
-function saveSmartFoldersToStorage(smartFolders, storage) {
-  storage?.setItem?.(SMART_FOLDERS_STORAGE_KEY, JSON.stringify(smartFolders));
-}
-
-function loadMacrosFromStorage(storage) {
-  try {
-    const rawValue = storage?.getItem?.(MACROS_STORAGE_KEY);
-    const parsedValue = rawValue ? JSON.parse(rawValue) : [];
-    return Array.isArray(parsedValue) ? parsedValue : [];
-  } catch (error) {
-    return [];
-  }
-}
-
-function saveMacrosToStorage(macros, storage) {
-  storage?.setItem?.(MACROS_STORAGE_KEY, JSON.stringify(macros));
-}
+import {
+  DEFAULT_USER,
+  initializeTDocsStorage,
+} from "./storageNamespace.js";
+import {
+  loadMacrosFromStorage,
+  loadSmartFoldersFromStorage,
+  loadTrashCansFromStorage,
+  saveMacrosToStorage,
+  saveSmartFoldersToStorage,
+  saveTrashCansToStorage,
+} from "./userDataStorage.js";
 
 function getPathFromSearchParams(searchParams) {
   const path = searchParams.get("path");
@@ -146,6 +99,8 @@ function PlaceholderTabScreen({ title, message }) {
 }
 
 function TDocs() {
+  const username = DEFAULT_USER;
+  initializeTDocsStorage(window.localStorage);
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = searchParams.get("tab") ?? "trashes";
   const filesPath = getPathFromSearchParams(searchParams);
@@ -153,17 +108,17 @@ function TDocs() {
   const selectedMacroId = searchParams.get("macro") || null;
   const selectedSmartFolderId = searchParams.get("smartFolder") || null;
   const [directoryTree, setDirectoryTree] = useState(() =>
-    loadTreeFromStorage(window.localStorage),
+    loadTreeFromStorage(window.localStorage, username),
   );
   const [selectedFile, setSelectedFile] = useState(null);
   const [trashCans, setTrashCans] = useState(() =>
-    loadTrashCansFromStorage(window.localStorage),
+    loadTrashCansFromStorage(window.localStorage, username),
   );
   const [smartFolders, setSmartFolders] = useState(() =>
-    loadSmartFoldersFromStorage(window.localStorage),
+    loadSmartFoldersFromStorage(window.localStorage, username),
   );
   const [macros, setMacros] = useState(() =>
-    loadMacrosFromStorage(window.localStorage),
+    loadMacrosFromStorage(window.localStorage, username),
   );
   const [recording, setRecording] = useState(null);
   const [macroDialogIntent, setMacroDialogIntent] = useState(null);
@@ -445,8 +400,8 @@ function TDocs() {
   }, [smartFolders]);
 
   useEffect(() => {
-    saveTreeToStorage(directoryTree, window.localStorage);
-  }, [directoryTree]);
+    saveTreeToStorage(directoryTree, window.localStorage, username);
+  }, [directoryTree, username]);
 
   function handleOpenFile(file) {
     setSelectedFile(file);
@@ -483,16 +438,16 @@ function TDocs() {
   }
 
   useEffect(() => {
-    saveTrashCansToStorage(trashCans, window.localStorage);
-  }, [trashCans]);
+    saveTrashCansToStorage(trashCans, window.localStorage, username);
+  }, [trashCans, username]);
 
   useEffect(() => {
-    saveSmartFoldersToStorage(smartFolders, window.localStorage);
-  }, [smartFolders]);
+    saveSmartFoldersToStorage(smartFolders, window.localStorage, username);
+  }, [smartFolders, username]);
 
   useEffect(() => {
-    saveMacrosToStorage(macros, window.localStorage);
-  }, [macros]);
+    saveMacrosToStorage(macros, window.localStorage, username);
+  }, [macros, username]);
 
   const runTrashCanAutomationCycle = useCallback(() => {
     // Run the scheduled trash-can cleanup pass against the latest tree and trash
@@ -501,6 +456,7 @@ function TDocs() {
       tree: directoryTreeRef.current,
       trashCans: trashCansRef.current,
       storage: window.localStorage,
+      username,
       now: Date.now(),
     });
 
@@ -526,7 +482,7 @@ function TDocs() {
       runTrashCanAutomationCycle,
       Math.max(nextRunInMs ?? TRASH_CANS_AUTOMATION_INTERVAL_MS, 0),
     );
-  }, []);
+  }, [username]);
 
   useEffect(() => {
     runTrashCanAutomationCycle();
@@ -565,6 +521,7 @@ function TDocs() {
       component: FilesTabScreen,
       props: {
         tree: directoryTree,
+        username,
         onTreeChange: setDirectoryTree,
         onOpenFile: handleOpenFile,
         initialPath: filesPath,

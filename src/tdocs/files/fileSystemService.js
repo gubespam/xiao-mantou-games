@@ -1,4 +1,8 @@
-export const STORAGE_KEY = 'xmg-tdocs-files';
+import {
+  DEFAULT_USER,
+  getUserStorageKey,
+  TDocsStorageSuffixes,
+} from "../storageNamespace.js";
 
 export function createDirectoryNode(name, children = []) {
   return {
@@ -34,16 +38,17 @@ export function cloneTree(tree) {
   return JSON.parse(JSON.stringify(tree));
 }
 
-export function loadTreeFromStorage(storage) {
-  if (typeof window === 'undefined' || !storage) {
+export function loadTreeFromStorage(storage, username = DEFAULT_USER) {
+  if (!storage) {
     return buildInitialTree();
   }
 
-  const rawTree = storage.getItem(STORAGE_KEY);
+  const storageKey = getUserStorageKey(username, TDocsStorageSuffixes.files);
+  const rawTree = storage.getItem(storageKey);
 
   if (!rawTree) {
     const initialTree = buildInitialTree();
-    storage.setItem(STORAGE_KEY, JSON.stringify(initialTree));
+    storage.setItem(storageKey, JSON.stringify(initialTree));
     return initialTree;
   }
 
@@ -58,13 +63,16 @@ export function loadTreeFromStorage(storage) {
   }
 
   const fallbackTree = buildInitialTree();
-  storage.setItem(STORAGE_KEY, JSON.stringify(fallbackTree));
+  storage.setItem(storageKey, JSON.stringify(fallbackTree));
   return fallbackTree;
 }
 
-export function saveTreeToStorage(tree, storage) {
-  if (typeof window !== 'undefined' && storage) {
-    storage.setItem(STORAGE_KEY, JSON.stringify(tree));
+export function saveTreeToStorage(tree, storage, username = DEFAULT_USER) {
+  if (storage) {
+    storage.setItem(
+      getUserStorageKey(username, TDocsStorageSuffixes.files),
+      JSON.stringify(tree),
+    );
   }
 }
 
