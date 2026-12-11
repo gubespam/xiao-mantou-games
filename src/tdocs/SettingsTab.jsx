@@ -6,6 +6,12 @@ import {
   renameUserInStorage,
   setCurrentUserInStorage,
 } from "./storageNamespace.js";
+import newFeatures from "./newFeatures.json";
+import {
+  getVisibleFeatures,
+  loadDismissedFeatureKeys,
+  saveDismissedFeatureKeys,
+} from "./featureNotifications.js";
 import "./SettingsTab.css";
 
 const PLACEHOLDER_MESSAGE = "Settings for this section will be available in a later phase.";
@@ -21,10 +27,26 @@ function SettingsSection({ title, children }) {
 
 function SettingsTab({ currentUser }) {
   const [users, setUsers] = useState(() => loadUsersFromStorage(window.localStorage));
+  const [dismissedFeatureKeys, setDismissedFeatureKeys] = useState(
+    () => loadDismissedFeatureKeys(window.localStorage, currentUser),
+  );
   const [nameDrafts, setNameDrafts] = useState({});
   const [userError, setUserError] = useState("");
+  const [featureError, setFeatureError] = useState("");
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
+  const visibleFeatures = getVisibleFeatures(newFeatures, dismissedFeatureKeys);
+
+  function dismissFeatures(keys) {
+    const nextKeys = [...new Set([...dismissedFeatureKeys, ...keys])];
+    if (!saveDismissedFeatureKeys(window.localStorage, currentUser, nextKeys)) {
+      setFeatureError("Could not save dismissed notifications. Please try again.");
+      return;
+    }
+
+    setDismissedFeatureKeys(nextKeys);
+    setFeatureError("");
+  }
 
   function addUser() {
     const username = window.prompt("Enter a username");
@@ -118,7 +140,30 @@ function SettingsTab({ currentUser }) {
       <h1>Settings</h1>
 
       <SettingsSection title="New Feature Notifications">
-        <p>{PLACEHOLDER_MESSAGE}</p>
+        {featureError ? (
+          <p className="tdocs-settings-error" role="alert">{featureError}</p>
+        ) : null}
+        <ul className="tdocs-settings-feature-list">
+          {visibleFeatures.map((feature) => (
+            <li className="tdocs-settings-feature-row" key={feature.key}>
+              <span>{feature.name}</span>
+              <button
+                type="button"
+                onClick={() => dismissFeatures([feature.key])}
+              >
+                Dismiss
+              </button>
+            </li>
+          ))}
+        </ul>
+        <button
+          type="button"
+          className="tdocs-settings-dismiss-all"
+          disabled={visibleFeatures.length === 0}
+          onClick={() => dismissFeatures(visibleFeatures.map((feature) => feature.key))}
+        >
+          Dismiss All
+        </button>
       </SettingsSection>
 
       <SettingsSection title="Pinned Files">

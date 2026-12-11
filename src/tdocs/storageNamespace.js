@@ -10,6 +10,7 @@ export const TDocsStorageSuffixes = Object.freeze({
   smartFolders: "smart-folders",
   macros: "macros",
   trashCanAutomation: "trash-cans-automation",
+  dismissedFeatures: "dismissed-features",
 });
 
 export const LEGACY_TDOCS_STORAGE_KEYS = Object.freeze({

@@ -19,8 +19,8 @@ remaining settings sections. Start at the
 - **Documentation** renders the published Markdown guides. Use Contents to
 	return to the index; selecting a guide updates the `doc` URL parameter, so
 	browser Back and Forward move between documentation pages.
-- **Settings** manages TDocs users. New Feature Notifications, Pinned Files,
-	and Tabs are visible as placeholders while those settings are developed.
+- **Settings** manages TDocs users and New Feature Notifications. Pinned Files
+	and Tabs remain placeholders for later settings work.
 
 ## Users and Settings
 
@@ -32,6 +32,12 @@ storage keys; if the renamed user was current, TDocs reloads using the new
 name. Deleting a user requires typing the exact lowercase word `delete`.
 Deleting the current user selects another remaining user before reloading, and
 the final user cannot be deleted.
+
+New Feature Notifications lists newly delivered TDocs features, including
+Settings and multiple-user support. Dismiss a feature individually or dismiss
+all visible features; dismissed notifications are stored separately for each
+user. The static feature catalogue is maintained in `newFeatures.json`, as
+required by the Settings specification.
 
 Select a tab in the tab bar to change views. The active tab is represented by
 the `tab` URL query parameter; if it is absent, TDocs opens Trashes.
