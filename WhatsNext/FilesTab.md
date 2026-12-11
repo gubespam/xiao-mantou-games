@@ -1,11 +1,14 @@
-# File System
+# Pinned Files
+This is a system to pin and unpiin files.
+On the Files tab, each file can be pinned or unpinned via a toggle menu item (three dots menu for each file).
 
-# Files Tab
+## Data Model
+The list of pinned files should be maintained in local storage separately from the file system itself.
+Don't store the flag on individual files.
 
-# File Editor
-- Refactor so that clicking on a file in the files tab shows and switches to this tab, opening it to edit that file
-    - At other times, this tab should be hiddens
-- Tab and shift-tab should implement changing indent level
-    - This is partially broken right now. Probably need to redesign so that component manipulates a flat list of nodes instead of nested tree and instead do the nesting on the fly during rendering.
-- Make the text area width equal remaining horizontal space in the editor component
-
+## Pinned Tab
+A new system UI tab. It lists all of the files that are currently pinned.
+Users can unpin one or more files. When they do so, the files disappear from the list.
+When there are no pinned files currently, this tab should be hidden.
+When a pinned item is deleted or moved to trash, it is removed from the pinned list.
+Restoring a file from trash does NOT re-pin it.
