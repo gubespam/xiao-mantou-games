@@ -6,5 +6,9 @@
   {
     "key": "multiple-users",
     "name": "Multiple Users"
+  },
+  {
+    "key": "tab-preferences",
+    "name": "Tab Preferences"
   }
 ]

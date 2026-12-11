@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import newFeatures from "./newFeatures.json" with { type: "json" };
 import {
   getVisibleFeatures,
   loadDismissedFeatureKeys,
@@ -105,4 +106,11 @@ test("only valid catalogue entries and string dismissal keys are considered", ()
     catalogue,
   );
   assert.deepEqual(getVisibleFeatures("invalid catalogue", []), []);
+});
+
+test("tab preferences are included in the static feature catalogue", () => {
+  assert.ok(newFeatures.some((feature) =>
+    feature.key === "tab-preferences" &&
+    feature.name === "Tab Preferences"
+  ));
 });

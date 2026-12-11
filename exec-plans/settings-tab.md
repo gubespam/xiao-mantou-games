@@ -26,3 +26,4 @@ Phase 4 implementation and focused validation are complete, but the plan remains
 - A full browser reload after updating the global current-user pointer preserves the route and cleanly reuses TDocs' existing storage-based state initialization, avoiding an in-place transition where stale React state could be persisted under the newly selected username.
 - The Settings requirement for a separate JSON catalogue is recorded in `src/tdocs/AGENTS.md`, preventing future feature additions from reintroducing the conflicting JSX-only instruction.
 - Phase 4 stores tab order and default selection as per-user `tab-preferences` data, normalizes stale/removed/disabled IDs, and gives valid `?tab=...` links precedence over the configured root default.
+- The static new-feature catalogue includes the stable `tab-preferences` key and user-facing `Tab Preferences` name.

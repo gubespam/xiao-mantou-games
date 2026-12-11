@@ -34,10 +34,10 @@ Deleting the current user selects another remaining user before reloading, and
 the final user cannot be deleted.
 
 New Feature Notifications lists newly delivered TDocs features, including
-Settings and multiple-user support. Dismiss a feature individually or dismiss
-all visible features; dismissed notifications are stored separately for each
-user. The static feature catalogue is maintained in `newFeatures.json`, as
-required by the Settings specification.
+Settings, multiple-user support, and Tab Preferences. Dismiss a feature
+individually or dismiss all visible features; dismissed notifications are stored
+separately for each user. The static feature catalogue is maintained in
+`newFeatures.json`, as required by the Settings specification.
 
 Select a tab in the tab bar to change views. The active tab is represented by
 the `tab` URL query parameter. An explicit valid `tab` link takes precedence.
