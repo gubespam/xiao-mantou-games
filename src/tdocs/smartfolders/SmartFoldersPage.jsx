@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { getDisplayPath } from "../files/fileSystemService";
+import ConfirmationDialog from "../ConfirmationDialog.jsx";
 
 function collectItems(node, path = []) {
   const items = [];
@@ -111,6 +112,8 @@ function SmartFoldersPage({
   const [selectedId, setSelectedId] = useState(selectedSmartFolderId);
   const [formValue, setFormValue] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [selectedDeleteConfirmation, setSelectedDeleteConfirmation] =
+    useState(null);
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState(() => new Set());
   const allItems = useMemo(() => collectItems(tree), [tree]);
@@ -257,14 +260,16 @@ function SmartFoldersPage({
       .map((folder) => folder.name)
       .join(", ");
 
-    if (!window.confirm(`Delete the selected smart folders (${selectedNames})?`)) {
-      return;
-    }
-
-    onSmartFoldersChange(
-      smartFolders.filter((folder) => !selectedIds.has(folder.id)),
-    );
-    exitSelectMode();
+    const idsToDelete = new Set(selectedIds);
+    setSelectedDeleteConfirmation({
+      message: `Delete the selected smart folders (${selectedNames})?`,
+      onConfirm: () => {
+        onSmartFoldersChange(
+          smartFolders.filter((folder) => !idsToDelete.has(folder.id)),
+        );
+        exitSelectMode();
+      },
+    });
   }
 
   function openFolder(folder) {
@@ -429,6 +434,20 @@ function SmartFoldersPage({
               </div>
             </div>
           </div>
+        ) : null}
+        {selectedDeleteConfirmation ? (
+          <ConfirmationDialog
+            title="Delete smart folders"
+            message={selectedDeleteConfirmation.message}
+            confirmLabel="Delete"
+            destructive
+            onCancel={() => setSelectedDeleteConfirmation(null)}
+            onConfirm={() => {
+              const action = selectedDeleteConfirmation.onConfirm;
+              setSelectedDeleteConfirmation(null);
+              action();
+            }}
+          />
         ) : null}
       </section>
     );

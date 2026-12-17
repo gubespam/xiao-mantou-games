@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import FileNameWindow from "../files/FileNameWindow.jsx";
 import { restoreItem } from "../files/fileSystemService.js";
 import TrashCanSettingsWindow from "./TrashCanSettingsWindow.jsx";
+import ConfirmationDialog from "../ConfirmationDialog.jsx";
 import useMenuDismissal from "../useMenuDismissal.js";
 
 function TrashesPage({
@@ -20,6 +21,7 @@ function TrashesPage({
   const [menuOpenId, setMenuOpenId] = useState(null);
   const [itemMenuOpenId, setItemMenuOpenId] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [confirmation, setConfirmation] = useState(null);
   const [trashCanAction, setTrashCanAction] = useState(null);
   const [renameTargetId, setRenameTargetId] = useState(null);
   const [renameValue, setRenameValue] = useState("");
@@ -58,38 +60,36 @@ function TrashesPage({
       return;
     }
 
-    if (
-      !window.confirm(
-        `Delete ${selectedTrashCans.length} selected trash can${selectedTrashCans.length === 1 ? "" : "s"}?`,
-      )
-    ) {
-      return;
-    }
-
     const selectedIds = new Set(selectedTrashCanIds);
-    onTrashCansChange((currentTrashCans) =>
-      (currentTrashCans ?? []).filter(
-        (trashCan) => !selectedIds.has(trashCan.id),
-      ),
-    );
-    setSelectedTrashCanIds([]);
+    setConfirmation({
+      title: "Delete trash cans",
+      message: `Delete ${selectedTrashCans.length} selected trash can${selectedTrashCans.length === 1 ? "" : "s"}?`,
+      confirmLabel: "Delete",
+      onConfirm: () => {
+        onTrashCansChange((currentTrashCans) =>
+          (currentTrashCans ?? []).filter(
+            (trashCan) => !selectedIds.has(trashCan.id),
+          ),
+        );
+        setSelectedTrashCanIds([]);
+      },
+    });
   }
 
   function handleEmptySelectedTrashCans() {
-    if (
-      !window.confirm(
-        `Empty ${selectedTrashCanIds.length} selected trash can${selectedTrashCanIds.length === 1 ? "" : "s"}? All items inside will be deleted forevermore.`,
-      )
-    ) {
-      return;
-    }
-
     const selectedIds = new Set(selectedTrashCanIds);
-    onTrashCansChange((currentTrashCans) =>
-      (currentTrashCans ?? []).map((trashCan) =>
-        selectedIds.has(trashCan.id) ? { ...trashCan, items: [] } : trashCan,
-      ),
-    );
+    setConfirmation({
+      title: "Empty trash cans",
+      message: `Empty ${selectedTrashCanIds.length} selected trash can${selectedTrashCanIds.length === 1 ? "" : "s"}? All items inside will be deleted forevermore.`,
+      confirmLabel: "Empty",
+      onConfirm: () => {
+        onTrashCansChange((currentTrashCans) =>
+          (currentTrashCans ?? []).map((trashCan) =>
+            selectedIds.has(trashCan.id) ? { ...trashCan, items: [] } : trashCan,
+          ),
+        );
+      },
+    });
   }
 
   useMenuDismissal(() => {
@@ -596,6 +596,21 @@ function TrashesPage({
       ) : null}
 
       {selectedTrashCan ? renderSelectedTrashCan() : renderTrashList()}
+
+      {confirmation ? (
+        <ConfirmationDialog
+          title={confirmation.title}
+          message={confirmation.message}
+          confirmLabel={confirmation.confirmLabel}
+          destructive
+          onCancel={() => setConfirmation(null)}
+          onConfirm={() => {
+            const action = confirmation.onConfirm;
+            setConfirmation(null);
+            action();
+          }}
+        />
+      ) : null}
 
       {renameTargetId ? (
         <FileNameWindow
