@@ -1,11 +1,12 @@
 # General Guidance
 Always use dark mode for visual components, unless user specifies otherwise.
 
-As new user-facing features are added to TDocs (src/tdocs/**) or significant changes made to existing features
-always update the documentation Markdown files in src/tdocs/docu.
+When major new user-facing features are added to src/tdocs/**, follow guidance in [docu guidance](src/tdocs/TDocsDocu.md)
 
-Keep the CSS for given component in a file with the same name as the component. TheCoponent.jsx -> TheComponent.css.
+Keep the CSS for given component in a file with the same name as the component. TheComponent.jsx -> TheComponent.css.
 Avoid TDocs.css except for code in TDocs.jsx.
+
+Never use brower `alert` or `confirm` functions; use React dialogs instead.
 
 # Execution Plans
 When working on a large-scale change, create an execution plan in `/exec-plans/{task}.md`
