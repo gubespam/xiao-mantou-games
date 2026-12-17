@@ -15,6 +15,8 @@ function TrashesPage({
   const [selectedTrashCanId, setSelectedTrashCanId] = useState(
     initialSelectedTrashCanId,
   );
+  const [isTrashCanSelectMode, setIsTrashCanSelectMode] = useState(false);
+  const [selectedTrashCanIds, setSelectedTrashCanIds] = useState([]);
   const [menuOpenId, setMenuOpenId] = useState(null);
   const [itemMenuOpenId, setItemMenuOpenId] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -34,6 +36,60 @@ function TrashesPage({
   function selectTrashCan(trashCanId) {
     setSelectedTrashCanId(trashCanId);
     onSelectedTrashCanChange(trashCanId);
+  }
+
+  function toggleTrashCanSelection(trashCanId) {
+    setSelectedTrashCanIds((currentIds) =>
+      currentIds.includes(trashCanId)
+        ? currentIds.filter((id) => id !== trashCanId)
+        : [...currentIds, trashCanId],
+    );
+  }
+
+  function handleDeleteSelectedTrashCans() {
+    const selectedTrashCans = trashCans.filter((trashCan) =>
+      selectedTrashCanIds.includes(trashCan.id),
+    );
+
+    if (
+      selectedTrashCans.some((trashCan) => (trashCan.items ?? []).length > 0)
+    ) {
+      window.alert("Not all selected trash cans are empty.");
+      return;
+    }
+
+    if (
+      !window.confirm(
+        `Delete ${selectedTrashCans.length} selected trash can${selectedTrashCans.length === 1 ? "" : "s"}?`,
+      )
+    ) {
+      return;
+    }
+
+    const selectedIds = new Set(selectedTrashCanIds);
+    onTrashCansChange((currentTrashCans) =>
+      (currentTrashCans ?? []).filter(
+        (trashCan) => !selectedIds.has(trashCan.id),
+      ),
+    );
+    setSelectedTrashCanIds([]);
+  }
+
+  function handleEmptySelectedTrashCans() {
+    if (
+      !window.confirm(
+        `Empty ${selectedTrashCanIds.length} selected trash can${selectedTrashCanIds.length === 1 ? "" : "s"}? All items inside will be deleted forevermore.`,
+      )
+    ) {
+      return;
+    }
+
+    const selectedIds = new Set(selectedTrashCanIds);
+    onTrashCansChange((currentTrashCans) =>
+      (currentTrashCans ?? []).map((trashCan) =>
+        selectedIds.has(trashCan.id) ? { ...trashCan, items: [] } : trashCan,
+      ),
+    );
   }
 
   useMenuDismissal(() => {
@@ -244,6 +300,53 @@ function TrashesPage({
       <section className="tdocs-tab-screen tdocs-trash-screen">
         <div className="tdocs-trash-header">
           <h2>Trash cans</h2>
+          <div className="tdocs-trash-select-actions">
+            {isTrashCanSelectMode ? (
+              <>
+                {selectedTrashCanIds.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={handleDeleteSelectedTrashCans}
+                  >
+                    Delete
+                  </button>
+                ) : null}
+                {selectedTrashCanIds.some((id) =>
+                  trashCans.some(
+                    (trashCan) =>
+                      trashCan.id === id && (trashCan.items ?? []).length > 0,
+                  ),
+                ) ? (
+                  <button
+                    type="button"
+                    onClick={handleEmptySelectedTrashCans}
+                  >
+                    Empty
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsTrashCanSelectMode(false);
+                    setSelectedTrashCanIds([]);
+                  }}
+                >
+                  Done
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsTrashCanSelectMode(true);
+                  setSelectedTrashCanIds([]);
+                  setMenuOpenId(null);
+                }}
+              >
+                Select
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="tdocs-trash-list">
@@ -252,9 +355,13 @@ function TrashesPage({
           ) : (
             trashCans.map((trashCan) => (
               <div
-                className="tdocs-trash-item"
+                className={`tdocs-trash-item${selectedTrashCanIds.includes(trashCan.id) ? " is-selected" : ""}`}
                 key={trashCan.id}
-                onClick={() => selectTrashCan(trashCan.id)}
+                onClick={() =>
+                  isTrashCanSelectMode
+                    ? toggleTrashCanSelection(trashCan.id)
+                    : selectTrashCan(trashCan.id)
+                }
               >
                 <div className="tdocs-trash-item-main">
                   <span className="tdocs-trash-item-icon" aria-hidden="true">
@@ -265,7 +372,11 @@ function TrashesPage({
                     className="tdocs-trash-item-name"
                     onClick={(event) => {
                       event.stopPropagation();
-                      selectTrashCan(trashCan.id);
+                      if (isTrashCanSelectMode) {
+                        toggleTrashCanSelection(trashCan.id);
+                      } else {
+                        selectTrashCan(trashCan.id);
+                      }
                     }}
                   >
                     {trashCan.name}
@@ -273,66 +384,79 @@ function TrashesPage({
                 </div>
 
                 <div className="tdocs-trash-item-actions">
-                  <button
-                    type="button"
-                    className="tdocs-trash-item-menu-button"
-                    aria-label={`More actions for ${trashCan.name}`}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      setItemMenuOpenId(null);
-                      setMenuOpenId((currentId) =>
-                        currentId === trashCan.id ? null : trashCan.id,
-                      );
-                    }}
-                  >
-                    ⋯
-                  </button>
-
-                  {menuOpenId === trashCan.id ? (
-                    <div className="tdocs-files-menu tdocs-trash-menu">
-                      {trashCan.items.length === 0 ? (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setTrashCanAction({
-                              type: "delete",
-                              trashCanId: trashCan.id,
-                            })
-                          }
-                        >
-                          Delete
-                        </button>
-                      ) : null}
-                      {trashCan.items.length > 0 ? (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setTrashCanAction({
-                              type: "empty",
-                              trashCanId: trashCan.id,
-                            })
-                          }
-                        >
-                          Empty
-                        </button>
-                      ) : null}
+                  {isTrashCanSelectMode ? (
+                    <input
+                      type="checkbox"
+                      className="tdocs-trash-select-checkbox"
+                      aria-label={`Select ${trashCan.name}`}
+                      checked={selectedTrashCanIds.includes(trashCan.id)}
+                      onChange={() => toggleTrashCanSelection(trashCan.id)}
+                      onClick={(event) => event.stopPropagation()}
+                    />
+                  ) : (
+                    <>
                       <button
                         type="button"
-                        onClick={() => handleRenameRequest(trashCan)}
-                      >
-                        Rename
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSettingsTargetId(trashCan.id);
-                          setMenuOpenId(null);
+                        className="tdocs-trash-item-menu-button"
+                        aria-label={`More actions for ${trashCan.name}`}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setItemMenuOpenId(null);
+                          setMenuOpenId((currentId) =>
+                            currentId === trashCan.id ? null : trashCan.id,
+                          );
                         }}
                       >
-                        Settings...
+                        ⋯
                       </button>
-                    </div>
-                  ) : null}
+
+                      {menuOpenId === trashCan.id ? (
+                        <div className="tdocs-files-menu tdocs-trash-menu">
+                          {trashCan.items.length === 0 ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setTrashCanAction({
+                                  type: "delete",
+                                  trashCanId: trashCan.id,
+                                })
+                              }
+                            >
+                              Delete
+                            </button>
+                          ) : null}
+                          {trashCan.items.length > 0 ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setTrashCanAction({
+                                  type: "empty",
+                                  trashCanId: trashCan.id,
+                                })
+                              }
+                            >
+                              Empty
+                            </button>
+                          ) : null}
+                          <button
+                            type="button"
+                            onClick={() => handleRenameRequest(trashCan)}
+                          >
+                            Rename
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSettingsTargetId(trashCan.id);
+                              setMenuOpenId(null);
+                            }}
+                          >
+                            Settings...
+                          </button>
+                        </div>
+                      ) : null}
+                    </>
+                  )}
                 </div>
               </div>
             ))

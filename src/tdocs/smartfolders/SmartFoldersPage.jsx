@@ -111,6 +111,8 @@ function SmartFoldersPage({
   const [selectedId, setSelectedId] = useState(selectedSmartFolderId);
   const [formValue, setFormValue] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [selectMode, setSelectMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState(() => new Set());
   const allItems = useMemo(() => collectItems(tree), [tree]);
   const locations = useMemo(
     () => [
@@ -228,6 +230,43 @@ function SmartFoldersPage({
     });
   }
 
+  function toggleSmartFolderSelection(folderId) {
+    setSelectedIds((currentIds) => {
+      const nextIds = new Set(currentIds);
+      if (nextIds.has(folderId)) {
+        nextIds.delete(folderId);
+      } else {
+        nextIds.add(folderId);
+      }
+      return nextIds;
+    });
+  }
+
+  function exitSelectMode() {
+    setSelectMode(false);
+    setSelectedIds(new Set());
+  }
+
+  function deleteSelectedSmartFolders() {
+    if (selectedIds.size === 0) {
+      return;
+    }
+
+    const selectedNames = smartFolders
+      .filter((folder) => selectedIds.has(folder.id))
+      .map((folder) => folder.name)
+      .join(", ");
+
+    if (!window.confirm(`Delete the selected smart folders (${selectedNames})?`)) {
+      return;
+    }
+
+    onSmartFoldersChange(
+      smartFolders.filter((folder) => !selectedIds.has(folder.id)),
+    );
+    exitSelectMode();
+  }
+
   function openFolder(folder) {
     setSelectedId(folder.id);
     onSelectedSmartFolderIdChange(folder.id);
@@ -248,18 +287,54 @@ function SmartFoldersPage({
             <h2>Smart Folders</h2>
             <p>Saved views that update as your files change.</p>
           </div>
-          <button
-            type="button"
-            className="tdocs-files-add-button"
-            onClick={openCreateForm}
-            aria-label="Create a smart folder"
-          >
-            +
-          </button>
+          <div className="tdocs-smart-folders-header-actions">
+            {!selectMode ? (
+              <button
+                type="button"
+                className="tdocs-files-selection-button"
+                onClick={() => setSelectMode(true)}
+              >
+                Select
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="tdocs-files-selection-button"
+                onClick={exitSelectMode}
+              >
+                Done
+              </button>
+            )}
+            {selectMode && selectedIds.size > 0 ? (
+              <button
+                type="button"
+                className="tdocs-files-danger-button"
+                onClick={deleteSelectedSmartFolders}
+              >
+                Delete
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className="tdocs-files-add-button"
+              onClick={openCreateForm}
+              aria-label="Create a smart folder"
+            >
+              +
+            </button>
+          </div>
         </div>
         <div className="tdocs-smart-folders-list">
           {smartFolders.map((folder) => (
             <div className="tdocs-smart-folder-row" key={folder.id}>
+              {selectMode ? (
+                <input
+                  type="checkbox"
+                  checked={selectedIds.has(folder.id)}
+                  onChange={() => toggleSmartFolderSelection(folder.id)}
+                  aria-label={`Select ${folder.name}`}
+                />
+              ) : null}
               <button
                 type="button"
                 className="tdocs-smart-folder-open"
@@ -275,23 +350,25 @@ function SmartFoldersPage({
                   </small>
                 </span>
               </button>
-              <div className="tdocs-files-item-actions">
-                <button
-                  type="button"
-                  className="tdocs-files-item-action-button"
-                  onClick={() => setFormValue(folder)}
-                  aria-label={`Edit ${folder.name}`}
-                >
-                  Edit
-                </button>
-                <button
-                  type="button"
-                  className="tdocs-files-item-action-button tdocs-files-danger-button"
-                  onClick={() => setDeleteTarget(folder)}
-                >
-                  Delete
-                </button>
-              </div>
+              {!selectMode ? (
+                <div className="tdocs-files-item-actions">
+                  <button
+                    type="button"
+                    className="tdocs-files-item-action-button"
+                    onClick={() => setFormValue(folder)}
+                    aria-label={`Edit ${folder.name}`}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    className="tdocs-files-item-action-button tdocs-files-danger-button"
+                    onClick={() => setDeleteTarget(folder)}
+                  >
+                    Delete
+                  </button>
+                </div>
+              ) : null}
             </div>
           ))}
           {smartFolders.length === 0 ? (

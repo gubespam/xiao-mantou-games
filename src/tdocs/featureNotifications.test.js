@@ -129,3 +129,10 @@ test("tab preferences are included in the static feature catalogue", () => {
     feature.name === "Tab Preferences"
   ));
 });
+
+test("multi-select is included in the static feature catalogue", () => {
+  assert.ok(newFeatures.some((feature) =>
+    feature.key === "multi-select" &&
+    feature.name === "Multi-Select"
+  ));
+});

@@ -10,5 +10,9 @@
   {
     "key": "tab-preferences",
     "name": "Tab Preferences"
+  },
+  {
+    "key": "multi-select",
+    "name": "Multi-Select"
   }
 ]

@@ -41,6 +41,13 @@ function FilesPage({
   const [newName, setNewName] = useState('');
   const [webLinkTarget, setWebLinkTarget] = useState(null);
   const [statusMessage, setStatusMessage] = useState('');
+  const [selectMode, setSelectMode] = useState(false);
+  const [selectedItemKeys, setSelectedItemKeys] = useState(() => new Set());
+  const [batchMenuOpen, setBatchMenuOpen] = useState(false);
+  const [batchDeleteMenuOpen, setBatchDeleteMenuOpen] = useState(false);
+  const [batchMoveTarget, setBatchMoveTarget] = useState(null);
+  const [batchTrashTarget, setBatchTrashTarget] = useState(null);
+  const [batchDeleteTarget, setBatchDeleteTarget] = useState(null);
   const nameInputRef = useRef(null);
 
   useEffect(() => {
@@ -74,11 +81,61 @@ function FilesPage({
 
   const displayPath = getDisplayPath(currentPath);
 
+  function getItemKey(item, index) {
+    return `${item.type}-${item.name}-${index}`;
+  }
+
+  const selectedItems = useMemo(
+    () => directoryItems.filter((item, index) => selectedItemKeys.has(getItemKey(item, index))),
+    [directoryItems, selectedItemKeys],
+  );
+  const selectedTypes = useMemo(
+    () => new Set(selectedItems.map((item) => item.type)),
+    [selectedItems],
+  );
+  const onlyFilesSelected = selectedItems.length > 0
+    && selectedTypes.size === 1
+    && selectedTypes.has('file');
+  const onlyFoldersSelected = selectedItems.length > 0
+    && selectedTypes.size === 1
+    && selectedTypes.has('dir');
+
+  function enterSelectMode() {
+    setSelectMode(true);
+    setSelectedItemKeys(new Set());
+    setMenuOpen(false);
+    setActiveMenuItemKey(null);
+    setDeleteMenuItemKey(null);
+  }
+
+  function exitSelectMode() {
+    setSelectMode(false);
+    setSelectedItemKeys(new Set());
+    setBatchMenuOpen(false);
+    setBatchDeleteMenuOpen(false);
+  }
+
+  function toggleSelectedItem(itemKey) {
+    setSelectedItemKeys((currentKeys) => {
+      const nextKeys = new Set(currentKeys);
+      if (nextKeys.has(itemKey)) {
+        nextKeys.delete(itemKey);
+      } else {
+        nextKeys.add(itemKey);
+      }
+      return nextKeys;
+    });
+  }
+
   function handleOpenDirectory(nextDirectoryName) {
     setCurrentPath((previousPath) => navigateToDirectory(previousPath, nextDirectoryName));
     setMenuOpen(false);
     setActiveMenuItemKey(null);
     setDeleteMenuItemKey(null);
+    if (selectMode) {
+      setSelectedItemKeys(new Set());
+      setBatchMenuOpen(false);
+    }
   }
 
   function handleGoBack() {
@@ -86,6 +143,10 @@ function FilesPage({
     setMenuOpen(false);
     setActiveMenuItemKey(null);
     setDeleteMenuItemKey(null);
+    if (selectMode) {
+      setSelectedItemKeys(new Set());
+      setBatchMenuOpen(false);
+    }
   }
 
   function handleAddItem(kind) {
@@ -152,6 +213,29 @@ function FilesPage({
   }
 
   function handleDeleteForevermore() {
+    if (batchDeleteTarget) {
+      let nextTree = directoryTree;
+      const names = batchDeleteTarget.items.map((item) => item.name);
+
+      for (const name of names) {
+        const currentItems = getDirectoryItems(nextTree, currentPath);
+        const itemIndex = currentItems.findIndex((item) => item.name === name);
+        if (itemIndex >= 0) {
+          nextTree = deleteItem(nextTree, currentPath, itemIndex);
+        }
+      }
+
+      if (nextTree !== directoryTree) {
+        setDirectoryTree(nextTree);
+        setStatusMessage(`${names.length} item${names.length === 1 ? '' : 's'} deleted.`);
+      }
+      setBatchDeleteTarget(null);
+      setBatchDeleteMenuOpen(false);
+      setBatchMenuOpen(false);
+      setSelectedItemKeys(new Set());
+      return;
+    }
+
     if (!deleteTarget) {
       return;
     }
@@ -169,45 +253,64 @@ function FilesPage({
   }
 
   function handleMoveToTrash() {
-    if (!trashTarget || !selectedTrashCanId) {
+    if (!selectedTrashCanId) {
       return;
     }
 
-    const currentItems = getDirectoryItems(directoryTree, currentPath);
-    const itemIndex = currentItems.findIndex((item) => item === trashTarget.item);
-
-    if (itemIndex < 0) {
+    const targets = batchTrashTarget?.items ?? (trashTarget ? [trashTarget.item] : []);
+    if (targets.length === 0) {
       setTrashTarget(null);
+      setBatchTrashTarget(null);
       setSelectedTrashCanId('');
       return;
     }
 
-    const nextTree = deleteItem(directoryTree, currentPath, itemIndex);
+    let nextTree = directoryTree;
+    const trashItems = [];
+    const timestamp = Date.now();
 
-    if (nextTree === directoryTree) {
-      return;
+    for (const targetItem of targets) {
+      const currentItems = getDirectoryItems(nextTree, currentPath);
+      const itemIndex = currentItems.findIndex((item) => item.name === targetItem.name);
+      if (itemIndex < 0) {
+        continue;
+      }
+
+      const removedTree = deleteItem(nextTree, currentPath, itemIndex);
+      if (removedTree !== nextTree) {
+        nextTree = removedTree;
+        trashItems.push({
+          id: `${selectedTrashCanId}-${timestamp}-${trashItems.length}`,
+          originalFolderPath: displayPath,
+          originalFilename: targetItem.name,
+          deletedAt: new Date().toISOString(),
+          item: targetItem,
+        });
+      }
     }
 
-    const trashItem = {
-      id: `${selectedTrashCanId}-${Date.now()}`,
-      originalFolderPath: displayPath,
-      originalFilename: trashTarget.item.name,
-      deletedAt: new Date().toISOString(),
-      item: trashTarget.item,
-    };
+    if (trashItems.length === 0) {
+      setTrashTarget(null);
+      setBatchTrashTarget(null);
+      setSelectedTrashCanId('');
+      return;
+    }
 
     onTrashCansChange((currentTrashCans) =>
       (currentTrashCans ?? []).map((trashCan) =>
         trashCan.id === selectedTrashCanId
-          ? { ...trashCan, items: [...(trashCan.items ?? []), trashItem] }
+          ? { ...trashCan, items: [...(trashCan.items ?? []), ...trashItems] }
           : trashCan,
       ),
     );
     onTreeChange?.(nextTree);
     setDirectoryTree(nextTree);
     setTrashTarget(null);
+    setBatchTrashTarget(null);
     setSelectedTrashCanId('');
-    setStatusMessage(`${trashTarget.item.name} moved to trash.`);
+    setSelectedItemKeys(new Set());
+    setBatchMenuOpen(false);
+    setStatusMessage(`${trashItems.length} item${trashItems.length === 1 ? '' : 's'} moved to trash.`);
   }
 
   function handleDeleteItem(index, item = null) {
@@ -251,6 +354,37 @@ function FilesPage({
   }
 
   function handleConfirmMove(targetPath) {
+    if (batchMoveTarget) {
+      let nextTree = directoryTree;
+      let movedCount = 0;
+
+      for (const targetItem of batchMoveTarget.items) {
+        const sourceDirectory = findDirectoryByPath(nextTree, currentPath);
+        const itemIndex = sourceDirectory?.children?.findIndex(
+          (item) => item.name === targetItem.name,
+        ) ?? -1;
+
+        if (itemIndex >= 0) {
+          const movedTree = moveItem(nextTree, currentPath, itemIndex, targetPath);
+          if (movedTree !== nextTree) {
+            nextTree = movedTree;
+            movedCount += 1;
+          }
+        }
+      }
+
+      if (movedCount > 0) {
+        setDirectoryTree(nextTree);
+        setStatusMessage(`${movedCount} item${movedCount === 1 ? '' : 's'} moved to ${getDisplayPath(targetPath)}.`);
+      } else {
+        setStatusMessage('The selected items are already in that directory.');
+      }
+      setBatchMoveTarget(null);
+      setSelectedItemKeys(new Set());
+      setBatchMenuOpen(false);
+      return;
+    }
+
     if (!moveTarget) {
       return;
     }
@@ -346,12 +480,84 @@ function FilesPage({
           ←
         </button>
         <div className="tdocs-files-path-label">{displayPath}</div>
+        <div className="tdocs-files-select-controls">
+          {!selectMode ? (
+            <button type="button" onClick={enterSelectMode}>
+              Select
+            </button>
+          ) : (
+            <button type="button" onClick={exitSelectMode}>
+              Done
+            </button>
+          )}
+          {selectMode && selectedItems.length > 0 ? (
+            <div className="tdocs-files-batch-menu-container">
+              <button
+                type="button"
+                className="tdocs-files-batch-menu-button"
+                aria-label="Selected item actions"
+                aria-haspopup="menu"
+                aria-expanded={batchMenuOpen}
+                onClick={() => setBatchMenuOpen((open) => !open)}
+              >
+                ⋯
+              </button>
+              {batchMenuOpen ? (
+                <div className="tdocs-files-menu tdocs-files-batch-menu" role="menu">
+                  <button type="button" onClick={() => {
+                    setBatchMoveTarget({ items: selectedItems, sourcePath: currentPath });
+                    setBatchMenuOpen(false);
+                  }}>
+                    Move to...
+                  </button>
+                  {onlyFilesSelected ? (
+                    <div className="tdocs-files-submenu-container">
+                      <button
+                        type="button"
+                        className="tdocs-files-delete-option"
+                        aria-haspopup="menu"
+                        aria-expanded={batchDeleteMenuOpen}
+                        onMouseOver={() => setBatchDeleteMenuOpen(true)}
+                        onClick={() => setBatchDeleteMenuOpen((open) => !open)}
+                      >
+                        Delete
+                      </button>
+                      <div
+                        className="tdocs-files-submenu tdocs-files-menu"
+                        role="menu"
+                        hidden={!batchDeleteMenuOpen}
+                        onMouseEnter={() => setBatchDeleteMenuOpen(true)}
+                      >
+                        <button type="button" onClick={() => {
+                          setBatchTrashTarget({ items: selectedItems });
+                          setSelectedTrashCanId(trashCans[0]?.id ?? '');
+                          setBatchDeleteMenuOpen(false);
+                          setBatchMenuOpen(false);
+                        }}>
+                          To Trash...
+                        </button>
+                        <button type="button" onClick={() => {
+                          setBatchDeleteTarget({ items: selectedItems });
+                          setBatchDeleteMenuOpen(false);
+                          setBatchMenuOpen(false);
+                        }}>
+                          Forevermore
+                        </button>
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
       </div>
 
       <div className="tdocs-files-list">
         {directoryItems.map((item, index) => {
-          const itemKey = `${item.type}-${item.name}-${index}`;
+          const itemKey = getItemKey(item, index);
           const isMenuOpen = activeMenuItemKey === itemKey;
+          const isSelected = selectedItemKeys.has(itemKey);
 
           return (
             <div className="tdocs-files-item" key={itemKey}>
@@ -385,16 +591,26 @@ function FilesPage({
               </div>
 
               <div className="tdocs-files-item-actions">
-                <button
-                  type="button"
-                  className="tdocs-files-item-action-button"
-                  onClick={() => toggleItemMenu(itemKey)}
-                  aria-label={`More actions for ${item.name}`}
-                >
-                  ⋯
-                </button>
+                {selectMode ? (
+                  <input
+                    type="checkbox"
+                    className="tdocs-files-item-checkbox"
+                    checked={isSelected}
+                    onChange={() => toggleSelectedItem(itemKey)}
+                    aria-label={`Select ${item.name}`}
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    className="tdocs-files-item-action-button"
+                    onClick={() => toggleItemMenu(itemKey)}
+                    aria-label={`More actions for ${item.name}`}
+                  >
+                    ⋯
+                  </button>
+                )}
 
-                {isMenuOpen ? (
+                {!selectMode && isMenuOpen ? (
                   <div className="tdocs-files-menu">
                     {item.type === 'web' ? (
                       <button type="button" onClick={() => handleEditWebLink(index, item)}>
@@ -572,11 +788,31 @@ function FilesPage({
         </div>
       ) : null}
 
-      {trashTarget ? (
+      {batchDeleteTarget ? (
+        <div className="tdocs-files-prompt-overlay">
+          <div className="tdocs-files-prompt-card" role="alertdialog" aria-modal="true">
+            <div className="tdocs-files-prompt-title">
+              Delete {batchDeleteTarget.items.length} selected item{batchDeleteTarget.items.length === 1 ? '' : 's'} forevermore?
+            </div>
+            <div className="tdocs-files-prompt-actions">
+              <button type="button" className="tdocs-files-danger-button" onClick={handleDeleteForevermore}>
+                Delete
+              </button>
+              <button type="button" onClick={() => setBatchDeleteTarget(null)}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {trashTarget || batchTrashTarget ? (
         <div className="tdocs-files-prompt-overlay">
           <div className="tdocs-files-prompt-card" role="dialog" aria-modal="true" aria-labelledby="trash-prompt-title">
             <div id="trash-prompt-title" className="tdocs-files-prompt-title">
-              Move &quot;{trashTarget.item.name}&quot; to trash
+              {batchTrashTarget
+                ? `Move ${batchTrashTarget.items.length} selected item${batchTrashTarget.items.length === 1 ? '' : 's'} to trash`
+                : `Move "${trashTarget.item.name}" to trash`}
             </div>
             {trashCans.length > 0 ? (
               <label className="tdocs-files-prompt-label">
@@ -597,6 +833,7 @@ function FilesPage({
                 type="button"
                 onClick={trashCans.length > 0 ? handleMoveToTrash : () => {
                   setTrashTarget(null);
+                  setBatchTrashTarget(null);
                   setSelectedTrashCanId('');
                 }}
                 disabled={trashCans.length > 0 && !selectedTrashCanId}
@@ -608,6 +845,7 @@ function FilesPage({
                   type="button"
                   onClick={() => {
                     setTrashTarget(null);
+                    setBatchTrashTarget(null);
                     setSelectedTrashCanId('');
                   }}
                 >
@@ -619,13 +857,17 @@ function FilesPage({
         </div>
       ) : null}
 
-      {moveTarget ? (
+      {moveTarget || batchMoveTarget ? (
         <MoveToWindow
           tree={directoryTree}
-          sourcePath={moveTarget.sourcePath}
-          sourceItem={moveTarget.item}
+          sourcePath={moveTarget?.sourcePath ?? batchMoveTarget?.sourcePath}
+          sourceItem={moveTarget?.item}
+          sourceItems={batchMoveTarget?.items}
           onConfirm={handleConfirmMove}
-          onCancel={() => setMoveTarget(null)}
+          onCancel={() => {
+            setMoveTarget(null);
+            setBatchMoveTarget(null);
+          }}
         />
       ) : null}
     </section>

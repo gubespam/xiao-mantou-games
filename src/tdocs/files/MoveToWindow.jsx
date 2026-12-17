@@ -20,9 +20,10 @@ function isPathInside(path, parentPath) {
   );
 }
 
-function MoveToWindow({ tree, sourcePath, sourceItem, onConfirm, onCancel }) {
+function MoveToWindow({ tree, sourcePath, sourceItem, sourceItems, onConfirm, onCancel }) {
   const [browserPath, setBrowserPath] = useState(sourcePath);
   const [selectedPath, setSelectedPath] = useState(sourcePath);
+  const movingItems = sourceItems ?? (sourceItem ? [sourceItem] : []);
   const browserDirectory = findDirectoryByPath(tree, browserPath);
   const directories = useMemo(
     () =>
@@ -40,6 +41,21 @@ function MoveToWindow({ tree, sourcePath, sourceItem, onConfirm, onCancel }) {
     onConfirm(selectedPath);
   }
 
+  function isDestinationDisabled(destinationPath) {
+    return movingItems.some((item) => {
+      if (item.type !== 'dir') {
+        return false;
+      }
+      const itemPath = [...sourcePath, item.name];
+      return isPathInside(destinationPath, itemPath);
+    });
+  }
+
+  const currentDirectoryDisabled = isDestinationDisabled(browserPath);
+  const moveTitle = movingItems.length === 1
+    ? `Move "${movingItems[0].name}" to...`
+    : `Move ${movingItems.length} selected items to...`;
+
   return (
     <div className="tdocs-files-prompt-overlay">
       <div
@@ -49,7 +65,7 @@ function MoveToWindow({ tree, sourcePath, sourceItem, onConfirm, onCancel }) {
         aria-labelledby="move-prompt-title"
       >
         <div id="move-prompt-title" className="tdocs-files-prompt-title">
-          Move &quot;{sourceItem.name}&quot; to...
+          {moveTitle}
         </div>
         <div className="tdocs-files-move-browser">
           <div className="tdocs-files-move-toolbar">
@@ -67,6 +83,7 @@ function MoveToWindow({ tree, sourcePath, sourceItem, onConfirm, onCancel }) {
               type="button"
               className="tdocs-files-move-current-button"
               onClick={() => setSelectedPath(browserPath)}
+              disabled={currentDirectoryDisabled}
             >
               Select this directory
             </button>
@@ -77,9 +94,7 @@ function MoveToWindow({ tree, sourcePath, sourceItem, onConfirm, onCancel }) {
                 browserPath,
                 directory.name,
               );
-              const isDisabled =
-                sourceItem.type === "dir" &&
-                isPathInside(directoryPath, [...sourcePath, sourceItem.name]);
+              const isDisabled = isDestinationDisabled(directoryPath);
               const isSelected = isSamePath(selectedPath, directoryPath);
 
               return (
@@ -117,7 +132,11 @@ function MoveToWindow({ tree, sourcePath, sourceItem, onConfirm, onCancel }) {
           Destination: {getDisplayPath(selectedPath)}
         </div>
         <div className="tdocs-files-prompt-actions">
-          <button type="button" onClick={handleMove}>
+          <button
+            type="button"
+            onClick={handleMove}
+            disabled={isDestinationDisabled(selectedPath)}
+          >
             Move
           </button>
           <button type="button" onClick={onCancel}>
