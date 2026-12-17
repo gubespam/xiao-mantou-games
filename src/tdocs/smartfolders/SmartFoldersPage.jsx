@@ -313,7 +313,7 @@ function SmartFoldersPage({
             {selectMode && selectedIds.size > 0 ? (
               <button
                 type="button"
-                className="tdocs-files-danger-button"
+                className="tdocs-files-selection-button tdocs-files-danger-button"
                 onClick={deleteSelectedSmartFolders}
               >
                 Delete

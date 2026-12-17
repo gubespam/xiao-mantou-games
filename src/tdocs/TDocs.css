@@ -664,7 +664,7 @@
 .tdocs-files-selection-button.tdocs-files-danger-button,
 .tdocs-files-selection-button.tdocs-files-danger-button:hover {
   border: 1px solid #a83232;
-  border-radius: 6px;
+  border-radius: 999px;
   background: #a83232;
   color: #ffffff;
   padding: 0.45rem 0.7rem;
