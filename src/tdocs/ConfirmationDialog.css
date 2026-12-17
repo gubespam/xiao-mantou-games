@@ -1,0 +1,52 @@
+.tdocs-confirmation-overlay {
+  position: fixed;
+  z-index: 1100;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.72);
+}
+
+.tdocs-confirmation-dialog {
+  width: min(30rem, 100%);
+  border: 1px solid #486448;
+  border-radius: 12px;
+  padding: 1.2rem;
+  background: #171f17;
+  color: #f4f7f4;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65);
+}
+
+.tdocs-confirmation-dialog h2 {
+  margin: 0 0 0.8rem;
+}
+
+.tdocs-confirmation-dialog p {
+  margin: 0;
+  color: #dce9dc;
+  line-height: 1.5;
+}
+
+.tdocs-confirmation-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.7rem;
+  margin-top: 1rem;
+}
+
+.tdocs-confirmation-actions button {
+  border: 1px solid #486448;
+  border-radius: 7px;
+  padding: 0.45rem 0.8rem;
+  background: #243323;
+  color: #f4f7f4;
+  font: inherit;
+  cursor: pointer;
+}
+
+.tdocs-confirmation-actions .tdocs-confirmation-destructive {
+  border-color: #a53d3d;
+  background: #9c2828;
+}

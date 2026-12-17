@@ -7,6 +7,7 @@ import {
   setCurrentUserInStorage,
 } from "./storageNamespace.js";
 import newFeatures from "./newFeatures.json";
+import ConfirmationDialog from "./ConfirmationDialog.jsx";
 import {
   saveTabPreferences,
 } from "./tabPreferences.js";
@@ -40,6 +41,7 @@ function SettingsTab({
   );
   const [nameDrafts, setNameDrafts] = useState({});
   const [userError, setUserError] = useState("");
+  const [switchTarget, setSwitchTarget] = useState(null);
   const [featureError, setFeatureError] = useState("");
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
@@ -147,13 +149,14 @@ function SettingsTab({
       return;
     }
 
-    if (!window.confirm(`Are you sure you want to switch to the user ${username}?`)) {
-      return;
-    }
+    setSwitchTarget(username);
+  }
 
-    if (setCurrentUserInStorage(window.localStorage, username)) {
+  function confirmSwitchUser() {
+    if (setCurrentUserInStorage(window.localStorage, switchTarget)) {
       window.location.reload();
     }
+    setSwitchTarget(null);
   }
 
   function confirmDelete() {
@@ -347,6 +350,15 @@ function SettingsTab({
             </div>
           </section>
         </div>
+      ) : null}
+      {switchTarget ? (
+        <ConfirmationDialog
+          title="Switch user"
+          message={`Are you sure you want to switch to the user ${switchTarget}?`}
+          confirmLabel="Switch user"
+          onCancel={() => setSwitchTarget(null)}
+          onConfirm={confirmSwitchUser}
+        />
       ) : null}
     </div>
   );
