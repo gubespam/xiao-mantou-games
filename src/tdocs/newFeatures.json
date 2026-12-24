@@ -14,5 +14,9 @@
   {
     "key": "multi-select",
     "name": "Multi-Select"
+  },
+  {
+    "key": "hover-outline-menus",
+    "name": "Hover-Activated Outline Menus"
   }
 ]

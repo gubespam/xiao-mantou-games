@@ -28,3 +28,25 @@ writes changes back to the file.
 Text edits and these keyboard operations are written back to the file as they
 happen. The file is stored with the rest of TDocs' data in the current
 browser's local storage.
+
+## Outline controls
+
+Move the pointer over a line's left gutter or click or focus the line to show
+its copy and trash controls. Copy inserts only that line's text onto the
+clipboard. Trash asks for confirmation before deleting the line. Click
+**DELETE** to confirm, or click outside, press **Escape**, or move away to
+cancel. Descendants move up to preserve the outline hierarchy: direct children
+take the deleted line's indentation, while deeper descendants keep their
+relative nesting.
+
+Move the pointer over the space between outline lines, or click or focus that
+gap, to show insertion controls. Use the plus button to insert a blank line at
+the gap's indentation. When clipboard text is available, use the paste button
+to insert one line per pasted line; leading tabs add to the gap's indentation.
+The editor preserves pasted text, including blank lines. Clipboard access may
+be restricted by the browser, in which case the paste button is hidden. The
+**insert link (coming soon)** button is disabled.
+
+Use **F6** from a line's text field to focus the following insertion gap, and
+**Shift+F6** to return to that line's controls. **Tab** and **Shift+Tab** in a
+text field continue to indent and outdent the line.

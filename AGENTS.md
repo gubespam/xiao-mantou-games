@@ -8,6 +8,8 @@ Avoid TDocs.css except for code in TDocs.jsx.
 
 Never use brower `alert` or `confirm` functions; use React dialogs instead.
 
+Use subagents when implementing major features.
+
 # Execution Plans
 When working on a large-scale change, create an execution plan in `/exec-plans/{task}.md`
 based on the template below:

@@ -1,22 +1,135 @@
 .file-edit-text {
   width: 100%;
+  color: #f4f7f4;
 }
 
 .file-edit-text ul {
   margin: 0;
   padding-left: 1.25rem;
-  list-style: disc outside;
+  list-style: none;
 }
 
 .file-edit-text li {
-  display: list-item;
+  margin: 0;
+  padding: 0;
 }
 
-.file-edit-text textarea {
+.outline-line-row {
+  display: flex;
+  align-items: flex-start;
   width: 100%;
-  min-height: 1.4rem;
+  min-width: 0;
+}
+
+.outline-gutter {
+  position: relative;
+  display: flex;
+  flex: 0 0 1.25rem;
+  align-items: center;
+  height: 1.4rem;
+}
+
+.outline-line-activate,
+.outline-menu-button,
+.outline-delete-confirm {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 0.2rem;
   padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.outline-line-activate {
+  width: 1rem;
+  height: 1rem;
+  color: #c7d2c7;
+  background: transparent;
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.outline-line-activate:focus-visible,
+.outline-menu-button:focus-visible,
+.outline-delete-confirm:focus-visible {
+  outline: 2px solid #a7d8ff;
+  outline-offset: 1px;
+}
+
+.outline-line-actions {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  right: 0.25rem;
+  left: auto;
+  display: none;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.1rem;
+  transform: translateY(-50%);
+  border: 1px solid #354335;
+  border-radius: 0.25rem;
+  background: #111811;
+}
+
+.outline-gutter:hover .outline-line-actions,
+.outline-line-row:focus-within .outline-line-actions {
+  display: flex;
+}
+
+.outline-gutter:hover .outline-line-activate,
+.outline-line-row:focus-within .outline-line-activate {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.outline-menu-button {
+  flex: 0 0 auto;
+  min-width: 1.45rem;
+  min-height: 1.45rem;
+  color: #f4f7f4;
+  background: transparent;
+}
+
+.outline-menu-button:hover:not(:disabled) {
+  background: #293629;
+}
+
+.outline-menu-button img {
+  display: block;
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.outline-trash-button img {
+  width: 1rem;
+  height: 1rem;
+}
+
+.outline-delete-confirm {
+  min-height: 1.45rem;
+  padding: 0 0.45rem;
+  color: #fff;
+  background: #9b2525;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.outline-delete-confirm:hover {
+  background: #c43131;
+}
+
+.file-edit-text-area {
+  display: block;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 1.4rem;
   margin: 0;
+  padding: 0;
   border: none;
   background: #111811;
   color: #f4f7f4;
@@ -25,15 +138,64 @@
   font-weight: 400;
   line-height: 1.4;
   resize: none;
-  vertical-align: top;
 }
 
-.file-edit-text textarea:focus {
+.file-edit-text-area:focus {
   outline: none;
   box-shadow: none;
   border-color: transparent;
 }
 
-.file-edit-text textarea[data-indent='0'] {
-  padding-left: 0;
+.outline-insertion-gap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 0.55rem;
+  outline: none;
+}
+
+.outline-insertion-gap:focus-visible {
+  outline: 1px dashed #7b9c7b;
+  outline-offset: -1px;
+}
+
+.outline-gap-actions {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  right: calc(100% - 1rem);
+  left: auto;
+  display: none;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.1rem;
+  transform: translateY(-50%);
+  border: 1px solid #354335;
+  border-radius: 0.25rem;
+  background: #111811;
+}
+
+.outline-insertion-gap:hover .outline-gap-actions,
+.outline-insertion-gap:focus-within .outline-gap-actions,
+.outline-insertion-gap.is-active .outline-gap-actions {
+  display: flex;
+}
+
+.outline-link-placeholder {
+  gap: 0.3rem;
+  padding: 0 0.3rem;
+  color: #899389;
+  cursor: not-allowed;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.outline-link-placeholder img {
+  opacity: 0.45;
+}
+
+.outline-link-placeholder:disabled {
+  background: transparent;
+  color: #899389;
 }
