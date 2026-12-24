@@ -1,0 +1,11 @@
+# File Editor
+- add links feature 
+- add link detection for file editor
+- add a "more" menu in place of close containing
+  - close
+  - locate
+  - fullscreen
+# files tab
+- folder invesegate + collapse
+- file sharing
+

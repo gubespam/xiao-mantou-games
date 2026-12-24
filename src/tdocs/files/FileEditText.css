@@ -112,14 +112,18 @@
   min-height: 1.45rem;
   padding: 0 0.45rem;
   color: #fff;
-  background: #9b2525;
+  background: #000000;
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.03em;
 }
 
 .outline-delete-confirm:hover {
-  background: #c43131;
+  background: #ff0000;
+}
+
+.outline-delete-confirm:active {
+  background: #bb1414;
 }
 
 .file-edit-text-area {
