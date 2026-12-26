@@ -1,0 +1,14 @@
+- In the folder with more menus, add an "Investigate" option.
+  - When the user selects "Investigate," show a view where
+    - The top bar shows "Investigation of (investigated folder exact path)"
+    - Below shows a view, showing a list of all non-folder items in the entire directory tree.
+    - do not show
+      - ... menus 
+      - select button
+      - location citations
+    - show
+      - icon
+      - file name
+    - DO allow opening items in this view
+    - "+" button will become another button (svg icon) for collapse (a horizontal line with a down arrow above it and an up arrow below it)
+      - clicking will warn user then expode all subfolders of the invesegated folder
