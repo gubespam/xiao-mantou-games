@@ -6,6 +6,4 @@
   - locate
   - fullscreen
 # files tab
-- folder invesegate + collapse
-- file sharing
-
+- [folder invesegate + collapse](FolderInvestigation.md)
