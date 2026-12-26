@@ -111,6 +111,31 @@ export function getDirectoryItems(tree, pathSegments) {
   return currentDirectory?.children ?? [];
 }
 
+export function getDescendantItems(tree, folderPath) {
+  const folder = findDirectoryByPath(tree, folderPath);
+
+  if (!folder) {
+    return [];
+  }
+
+  const items = [];
+
+  function visit(directory, path) {
+    for (const child of directory.children ?? []) {
+      const childPath = [...path, child.name];
+
+      if (child.type === 'dir') {
+        visit(child, childPath);
+      } else if (child.type === 'file' || child.type === 'web') {
+        items.push({ item: child, path: childPath });
+      }
+    }
+  }
+
+  visit(folder, folderPath);
+  return items;
+}
+
 export function navigateToDirectory(pathSegments, nextDirectoryName) {
   return [...pathSegments, nextDirectoryName];
 }
@@ -219,6 +244,94 @@ export function explodeFolder(tree, pathSegments, index) {
   }
 
   currentDirectory.children.splice(index, 1, ...(folder.children ?? []));
+  return nextTree;
+}
+
+function getUniqueFlattenedName(item, usedNames) {
+  const originalName = item.name || 'item';
+  const normalizedName = originalName.toLowerCase();
+
+  if (!usedNames.has(normalizedName)) {
+    usedNames.add(normalizedName);
+    return originalName;
+  }
+
+  let stem = originalName;
+  let extension = '';
+
+  if (item.type === 'file') {
+    const dotIndex = originalName.lastIndexOf('.');
+
+    if (dotIndex > 0 && dotIndex < originalName.length - 1) {
+      stem = originalName.slice(0, dotIndex);
+      extension = originalName.slice(dotIndex);
+    }
+  }
+
+  const numberedName = stem.match(/^(.*) \((\d+)\)$/);
+  let suffix = 2;
+
+  if (numberedName) {
+    stem = numberedName[1];
+    suffix = Number(numberedName[2]) + 1;
+  }
+
+  let candidateName = '';
+
+  do {
+    candidateName = `${stem} (${suffix})${extension}`;
+    suffix += 1;
+  } while (usedNames.has(candidateName.toLowerCase()));
+
+  usedNames.add(candidateName.toLowerCase());
+  return candidateName;
+}
+
+export function collapseDescendantFolders(tree, folderPath) {
+  const nextTree = cloneTree(tree);
+  const folder = findDirectoryByPath(nextTree, folderPath);
+
+  if (!folder) {
+    return tree;
+  }
+
+  const flattenedItems = (folder.children ?? []).filter(
+    (child) => child.type === 'file' || child.type === 'web',
+  );
+  const usedNames = new Set(
+    flattenedItems.map((item) => item.name.toLowerCase()),
+  );
+
+  function collectDescendants(directory) {
+    for (const child of directory.children ?? []) {
+      if (child.type === 'dir') {
+        collectDescendants(child);
+      } else if (child.type === 'file' || child.type === 'web') {
+        flattenedItems.push(child);
+      }
+    }
+  }
+
+  for (const child of folder.children ?? []) {
+    if (child.type === 'dir') {
+      collectDescendants(child);
+    }
+  }
+
+  for (let index = 0; index < flattenedItems.length; index += 1) {
+    const item = flattenedItems[index];
+    if (index < (folder.children ?? []).filter(
+      (child) => child.type === 'file' || child.type === 'web',
+    ).length) {
+      continue;
+    }
+    item.name = getUniqueFlattenedName(item, usedNames);
+    if (item.type === 'web') {
+      item.title = item.name;
+    }
+  }
+
+  folder.children = flattenedItems;
   return nextTree;
 }
 

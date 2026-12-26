@@ -1,13 +1,17 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import ConfirmationDialog from '../ConfirmationDialog.jsx';
 import FileNameWindow from './FileNameWindow';
 import MoveToWindow from './MoveToWindow';
 import WebLinkWindow from './WebLinkWindow';
+import './FilesPage.css';
 import {
   addItem,
   addWebLink,
+  collapseDescendantFolders,
   deleteItem,
   explodeFolder,
   findDirectoryByPath,
+  getDescendantItems,
   getDirectoryItems,
   getDisplayPath,
   navigateToDirectory,
@@ -48,6 +52,8 @@ function FilesPage({
   const [batchMoveTarget, setBatchMoveTarget] = useState(null);
   const [batchTrashTarget, setBatchTrashTarget] = useState(null);
   const [batchDeleteTarget, setBatchDeleteTarget] = useState(null);
+  const [investigationTarget, setInvestigationTarget] = useState(null);
+  const [collapseInvestigationOpen, setCollapseInvestigationOpen] = useState(false);
   const nameInputRef = useRef(null);
 
   useEffect(() => {
@@ -80,6 +86,18 @@ function FilesPage({
   }, [directoryTree, currentPath]);
 
   const displayPath = getDisplayPath(currentPath);
+  const investigationItems = useMemo(() => {
+    if (!investigationTarget) {
+      return [];
+    }
+
+    return getDescendantItems(directoryTree, investigationTarget.folderPath)
+      .map((entry, traversalIndex) => ({ ...entry, traversalIndex }))
+      .sort((left, right) =>
+        left.item.name.localeCompare(right.item.name)
+        || left.traversalIndex - right.traversalIndex,
+      );
+  }, [directoryTree, investigationTarget]);
 
   function getItemKey(item, index) {
     return `${item.type}-${item.name}-${index}`;
@@ -136,6 +154,47 @@ function FilesPage({
       setSelectedItemKeys(new Set());
       setBatchMenuOpen(false);
     }
+  }
+
+  function handleInvestigateFolder(item) {
+    setInvestigationTarget({
+      folderName: item.name,
+      folderPath: [...currentPath, item.name],
+      previousPath: [...currentPath],
+    });
+    setActiveMenuItemKey(null);
+    setDeleteMenuItemKey(null);
+    setMenuOpen(false);
+  }
+
+  function handleLeaveInvestigation() {
+    if (
+      investigationTarget
+      && (
+        currentPath.length !== investigationTarget.previousPath.length
+        || currentPath.some((segment, index) => segment !== investigationTarget.previousPath[index])
+      )
+    ) {
+      setCurrentPath([...investigationTarget.previousPath]);
+    }
+    setInvestigationTarget(null);
+    setCollapseInvestigationOpen(false);
+  }
+
+  function handleCollapseInvestigation() {
+    if (!investigationTarget) {
+      return;
+    }
+
+    const nextTree = collapseDescendantFolders(
+      directoryTree,
+      investigationTarget.folderPath,
+    );
+
+    if (nextTree !== directoryTree) {
+      setDirectoryTree(nextTree);
+    }
+    setCollapseInvestigationOpen(false);
   }
 
   function handleGoBack() {
@@ -467,6 +526,92 @@ function FilesPage({
     setNewName('');
   }
 
+  if (investigationTarget) {
+    return (
+      <section className="tdocs-tab-screen tdocs-files-screen tdocs-files-investigation">
+        <div className="tdocs-files-topbar">
+          <button
+            type="button"
+            className="tdocs-files-back-button"
+            onClick={handleLeaveInvestigation}
+            aria-label="Return to Files"
+          >
+            ←
+          </button>
+          <div className="tdocs-files-path-label tdocs-files-investigation-path">
+            {`Investigation of ${getDisplayPath(investigationTarget.folderPath)}`}
+          </div>
+        </div>
+
+        <div className="tdocs-files-list tdocs-files-investigation-list">
+          {investigationItems.length > 0 ? (
+            investigationItems.map(({ item, path }, index) => (
+              <div
+                className="tdocs-files-item tdocs-files-investigation-item"
+                key={`${item.type}-${item.name}-${path.join('/')}-${index}`}
+              >
+                <div className="tdocs-files-item-left">
+                  <span className="tdocs-files-item-icon" aria-hidden="true">
+                    {item.type === 'web' ? '🌐' : '📄'}
+                  </span>
+                  <button
+                    type="button"
+                    className="tdocs-files-item-name tdocs-files-link"
+                    onClick={() => item.type === 'web'
+                      ? window.open(item.url, '_blank', 'noopener,noreferrer')
+                      : onOpenFile?.({
+                        name: item.name,
+                        content: item.content ?? '',
+                        path,
+                      })}
+                  >
+                    {item.name}
+                  </button>
+                </div>
+              </div>
+            ))
+          ) : (
+            <div className="tdocs-files-investigation-empty">
+              No diamonds to mine.
+            </div>
+          )}
+        </div>
+
+        <div className="tdocs-files-add-row tdocs-files-investigation-collapse-row">
+          <button
+            type="button"
+            className="tdocs-files-investigation-collapse-button"
+            onClick={() => setCollapseInvestigationOpen(true)}
+            aria-label="Collapse all descendant folders"
+            title="Collapse all descendant folders"
+          >
+            <svg
+              viewBox="0 0 32 32"
+              width="24"
+              height="24"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M4 16h24M10 5v9m-4-4 4 4 4-4M22 27v-9m-4 4 4-4 4 4" />
+            </svg>
+          </button>
+        </div>
+
+        {collapseInvestigationOpen ? (
+          <ConfirmationDialog
+            title={`Explode all descendant folders in "${investigationTarget.folderName}"?`}
+            message="All contents will move into this folder, and every descendant folder will be permanently deleted."
+            confirmLabel="Collapse"
+            cancelLabel="Cancel"
+            destructive
+            onConfirm={handleCollapseInvestigation}
+            onCancel={() => setCollapseInvestigationOpen(false)}
+          />
+        ) : null}
+      </section>
+    );
+  }
+
   return (
     <section className="tdocs-tab-screen tdocs-files-screen">
       <div className="tdocs-files-topbar">
@@ -666,13 +811,18 @@ function FilesPage({
                       </div>
                     ) : null}
                     {item.type === 'dir' ? (
-                      <button type="button" onClick={() => {
-                        const sourceIndex = currentDirectory?.children?.findIndex((child) => child === item) ?? -1;
-                        setExplodeTarget({ index: sourceIndex, item });
-                        setActiveMenuItemKey(null);
-                      }}>
-                        Explode
-                      </button>
+                      <>
+                        <button type="button" onClick={() => handleInvestigateFolder(item)}>
+                          Investigate
+                        </button>
+                        <button type="button" onClick={() => {
+                          const sourceIndex = currentDirectory?.children?.findIndex((child) => child === item) ?? -1;
+                          setExplodeTarget({ index: sourceIndex, item });
+                          setActiveMenuItemKey(null);
+                        }}>
+                          Explode
+                        </button>
+                      </>
                     ) : null}
                     <button type="button" onClick={() => handleMoveItem(index, item)}>
                       Move to...

@@ -136,3 +136,10 @@ test("multi-select is included in the static feature catalogue", () => {
     feature.name === "Multi-Select"
   ));
 });
+
+test("folder investigation is included in the static feature catalogue", () => {
+  assert.ok(newFeatures.some((feature) =>
+    feature.key === "folder-investigation" &&
+    feature.name === "Folder Investigation"
+  ));
+});

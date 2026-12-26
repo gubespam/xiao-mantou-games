@@ -1,0 +1,51 @@
+.tdocs-files-investigation {
+  min-height: 18rem;
+}
+
+.tdocs-files-investigation-path {
+  overflow-wrap: anywhere;
+}
+
+.tdocs-files-investigation-list {
+  flex: 1;
+}
+
+.tdocs-files-investigation-item {
+  flex: 0 0 auto;
+}
+
+.tdocs-files-investigation-empty {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 18rem;
+  color: #dce9dc;
+  text-align: center;
+}
+
+.tdocs-files-investigation-collapse-row {
+  justify-content: flex-start;
+}
+
+.tdocs-files-investigation-collapse-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 1px solid #2f8f3f;
+  border-radius: 999px;
+  background: #1b341b;
+  color: #f4f7f4;
+  cursor: pointer;
+}
+
+.tdocs-files-investigation-collapse-button svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}

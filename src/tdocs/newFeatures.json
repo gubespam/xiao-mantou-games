@@ -18,5 +18,9 @@
   {
     "key": "hover-outline-menus",
     "name": "Hover-Activated Outline Menus"
+  },
+  {
+    "key": "folder-investigation",
+    "name": "Folder Investigation"
   }
 ]
