@@ -45,7 +45,20 @@ the gap's indentation. When clipboard text is available, use the paste button
 to insert one line per pasted line; leading tabs add to the gap's indentation.
 The editor preserves pasted text, including blank lines. Clipboard access may
 be restricted by the browser, in which case the paste button is hidden. The
-**insert link (coming soon)** button is disabled.
+Use the globe button in an insertion gap to add a link bullet. Enter a URL and
+name, then choose OK. HTTP(S) links can use automatic naming; other protocol
+links require a title you enter manually. JavaScript, data, and VBScript links
+are not allowed.
+
+When a line contains only one Markdown link, the editor shows the link name
+instead of the Markdown and opens the URL in a new tab. HTTPS links are blue,
+HTTP links are yellow, and links using another safe protocol are gray. The
+line's bullet marker uses the same color. Lines with a link plus surrounding
+text remain ordinary text.
+
+Move the pointer over a standalone link line or click or focus it to show
+controls, including a pencil button. Use the pencil to edit the link's name
+and URL without changing its position. Cancel leaves the link unchanged.
 
 Use **F6** from a line's text field to focus the following insertion gap, and
 **Shift+F6** to return to that line's controls. **Tab** and **Shift+Tab** in a

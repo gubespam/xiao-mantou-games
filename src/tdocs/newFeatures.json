@@ -22,5 +22,9 @@
   {
     "key": "folder-investigation",
     "name": "Folder Investigation"
+  },
+  {
+    "key": "outline-link-bullets",
+    "name": "Outline Link Bullets"
   }
 ]

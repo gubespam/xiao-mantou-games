@@ -189,8 +189,7 @@
 .outline-link-placeholder {
   gap: 0.3rem;
   padding: 0 0.3rem;
-  color: #899389;
-  cursor: not-allowed;
+  color: #f4f7f4;
   font-size: 0.75rem;
   white-space: nowrap;
 }
@@ -202,4 +201,28 @@
 .outline-link-placeholder:disabled {
   background: transparent;
   color: #899389;
+}
+
+.outline-link {
+  display: block;
+  flex: 1 1 auto;
+  min-height: 1.4rem;
+  text-decoration: underline;
+  cursor: pointer;
+  line-height: 1.4;
+}
+
+.outline-link-https,
+.outline-link-marker-https {
+  color: #63a4ff;
+}
+
+.outline-link-http,
+.outline-link-marker-http {
+  color: #e5c84a;
+}
+
+.outline-link-other,
+.outline-link-marker-other {
+  color: #aab3aa;
 }

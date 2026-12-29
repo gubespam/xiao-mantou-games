@@ -5,12 +5,17 @@ import trashIcon from "./assets/trash.svg";
 import plusIcon from "./assets/plus.svg";
 import pasteIcon from "./assets/paste.svg";
 import globeIcon from "./assets/globe.svg";
+import pencilIcon from "./assets/pencil.svg";
+import WebLinkWindow, { getValidWebLinkUrl } from "./WebLinkWindow.jsx";
 import {
   compileText,
   deleteLineAndPromoteDescendants,
   getGapIndentLevel,
   insertPastedLines,
   parseText,
+  parseStandaloneLinkLine,
+  isForbiddenLinkProtocol,
+  getOutlineLinkColor,
 } from "./FileEditTextUtils.js";
 
 function nestify(lines) {
@@ -30,6 +35,22 @@ function nestify(lines) {
 }
 
 function TextLine({ text, indentLevel, onChangeText, onKeyDown, textAreaRef }) {
+  const link = parseStandaloneLinkLine(text);
+  if (link && !isForbiddenLinkProtocol(link.url)) {
+    const color = getOutlineLinkColor(link.url);
+    return (
+      <a
+        className={`outline-link outline-link-${color}`}
+        href={link.url}
+        target="_blank"
+        rel="noreferrer"
+        data-indent={indentLevel}
+      >
+        {link.title}
+      </a>
+    );
+  }
+
   return (
     <textarea
       className="file-edit-text-area"
@@ -53,6 +74,7 @@ function FileEditText({
   const [confirmingLine, setConfirmingLine] = React.useState(null);
   const [activeGapIndex, setActiveGapIndex] = React.useState(null);
   const [clipboardText, setClipboardText] = React.useState(null);
+  const [linkEditor, setLinkEditor] = React.useState(null);
   const textAreaRefs = React.useRef([]);
   const lineActivationRefs = React.useRef([]);
   const gapRefs = React.useRef([]);
@@ -63,6 +85,7 @@ function FileEditText({
   React.useEffect(() => {
     setLines(parseText(fileContent));
     setConfirmingLine(null);
+    setLinkEditor(null);
     textAreaRefs.current = [];
   }, [filePath]);
 
@@ -262,6 +285,50 @@ function FileEditText({
     applyLineChange(nextLines, gapIndex, 0);
   };
 
+  const openLinkEditorForGap = (gapIndex) => {
+    setLinkEditor({ mode: "insert", gapIndex, initialLink: null });
+  };
+
+  const openLinkEditorForLine = (lineIndex) => {
+    const link = parseStandaloneLinkLine(lines[lineIndex].text);
+    if (!link || isForbiddenLinkProtocol(link.url)) {
+      return;
+    }
+    setLinkEditor({
+      mode: "edit",
+      lineIndex,
+      initialLink: { url: link.url, title: link.title },
+    });
+  };
+
+  const handleConfirmLink = ({ url, title }) => {
+    if (!linkEditor) {
+      return;
+    }
+    const validUrl = getValidWebLinkUrl(url);
+    if (!validUrl) {
+      return;
+    }
+
+    const nextText = `[${title}](${validUrl.href})`;
+    if (linkEditor.mode === "edit") {
+      const nextLines = lines.map((line, index) =>
+        index === linkEditor.lineIndex ? { ...line, text: nextText } : line,
+      );
+      applyLineChange(nextLines, linkEditor.lineIndex, nextText.length);
+      return;
+    }
+
+    const gapIndex = linkEditor.gapIndex;
+    const indentLevel = getGapIndentLevel(lines, gapIndex);
+    const nextLines = [
+      ...lines.slice(0, gapIndex),
+      { indentLevel, text: nextText },
+      ...lines.slice(gapIndex),
+    ];
+    applyLineChange(nextLines, gapIndex, nextText.length);
+  };
+
   const pasteAtGap = async (gapIndex) => {
     try {
       const text = await navigator.clipboard.readText();
@@ -337,7 +404,7 @@ function FileEditText({
             className="outline-menu-button outline-link-placeholder"
             aria-label="insert link"
             title="insert link"
-            disabled
+            onClick={() => openLinkEditorForGap(gapIndex)}
           >
             <img src={globeIcon} alt="" />
           </button>
@@ -347,6 +414,14 @@ function FileEditText({
   };
 
   function listItem(node) {
+    const standaloneLink = parseStandaloneLinkLine(node.text);
+    const hasEditableLink =
+      standaloneLink &&
+      !isForbiddenLinkProtocol(standaloneLink.url);
+    const linkColor = hasEditableLink
+      ? getOutlineLinkColor(standaloneLink.url)
+      : null;
+
     return (
       <li className="outline-line-item" key={node.lineIndex}>
         <div
@@ -382,7 +457,12 @@ function FileEditText({
               aria-label="Show line controls"
               title="Show line controls"
             >
-              <span aria-hidden="true">•</span>
+              <span
+                aria-hidden="true"
+                className={linkColor ? `outline-link-marker outline-link-marker-${linkColor}` : undefined}
+              >
+                •
+              </span>
             </button>
             <div className="outline-line-actions">
               {confirmingLine === node.lineIndex ? (
@@ -419,6 +499,17 @@ function FileEditText({
                   >
                     <img src={copyIcon} alt="" />
                   </button>
+                  {hasEditableLink && (
+                    <button
+                      type="button"
+                      className="outline-menu-button"
+                      aria-label="Edit link"
+                      title="Edit link"
+                      onClick={() => openLinkEditorForLine(node.lineIndex)}
+                    >
+                      <img src={pencilIcon} alt="" />
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="outline-menu-button outline-trash-button"
@@ -463,6 +554,14 @@ function FileEditText({
     <div className="file-edit-text">
       {renderGap(0)}
       {nodes.length > 0 && <ul>{nodes.map((node) => listItem(node))}</ul>}
+      {linkEditor && (
+        <WebLinkWindow
+          initialLink={linkEditor.initialLink}
+          dialogTitle={linkEditor.mode === "edit" ? "Edit Web Link" : "New Web Link"}
+          onConfirm={handleConfirmLink}
+          onCancel={() => setLinkEditor(null)}
+        />
+      )}
     </div>
   );
 }

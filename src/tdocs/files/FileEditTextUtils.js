@@ -78,3 +78,41 @@ export function deleteLineAndPromoteDescendants(lines, lineIndex) {
 
   return [...lines.slice(0, lineIndex), ...descendants, ...lines.slice(endIndex)];
 }
+
+export function getLinkProtocol(url) {
+  if (typeof url !== "string") {
+    return null;
+  }
+
+  const match = url.match(/^([a-z][a-z\d+.-]*):/i);
+  return match ? `${match[1].toLowerCase()}:` : null;
+}
+
+export function isForbiddenLinkProtocol(url) {
+  const protocol = getLinkProtocol(url);
+  return protocol !== null && ["javascript:", "data:", "vbscript:"].includes(protocol);
+}
+
+export function parseStandaloneLinkLine(text) {
+  if (typeof text !== "string") {
+    return null;
+  }
+
+  const match = text.match(/^\[([^\]]*)\]\((.*)\)$/);
+  if (!match || !match[1].trim() || !match[2].trim()) {
+    return null;
+  }
+
+  return { title: match[1], url: match[2].trim() };
+}
+
+export function getOutlineLinkColor(url) {
+  const protocol = getLinkProtocol(url);
+  if (protocol === "https:") {
+    return "https";
+  }
+  if (protocol === "http:") {
+    return "http";
+  }
+  return "other";
+}

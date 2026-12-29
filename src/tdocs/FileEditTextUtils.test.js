@@ -2,8 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   deleteLineAndPromoteDescendants,
+  getOutlineLinkColor,
   getGapIndentLevel,
   insertPastedLines,
+  isForbiddenLinkProtocol,
+  parseStandaloneLinkLine,
 } from "./files/FileEditTextUtils.js";
 
 test("deleting an outline line promotes children and retains deeper hierarchy", () => {
@@ -60,4 +63,23 @@ test("pasted lines inherit gap indentation plus leading tabs", () => {
       { indentLevel: 2, text: "existing child" },
     ],
   );
+});
+
+test("recognizes only standalone Markdown link lines", () => {
+  assert.deepEqual(parseStandaloneLinkLine("[Example](https://example.com)"), {
+    title: "Example",
+    url: "https://example.com",
+  });
+  assert.equal(parseStandaloneLinkLine("See [Example](https://example.com)"), null);
+  assert.equal(parseStandaloneLinkLine("[Example](https://example.com) extra"), null);
+});
+
+test("forbids active link protocols and classifies safe link colors", () => {
+  assert.equal(isForbiddenLinkProtocol("javascript:alert(1)"), true);
+  assert.equal(isForbiddenLinkProtocol("DATA:text/html,test"), true);
+  assert.equal(isForbiddenLinkProtocol("vbscript:msgbox(1)"), true);
+  assert.equal(isForbiddenLinkProtocol("mailto:test@example.com"), false);
+  assert.equal(getOutlineLinkColor("https://example.com"), "https");
+  assert.equal(getOutlineLinkColor("http://example.com"), "http");
+  assert.equal(getOutlineLinkColor("mailto:test@example.com"), "other");
 });

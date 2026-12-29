@@ -1,17 +1,33 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { isForbiddenLinkProtocol } from './FileEditTextUtils.js';
 
-function getValidUrl(value) {
+export function getValidWebLinkUrl(value) {
+  if (typeof value !== "string" || isForbiddenLinkProtocol(value)) {
+    return null;
+  }
+
   try {
     const trimmedValue = value.trim();
-    const normalizedValue = /^[a-z][a-z\d+.-]*:\/\//i.test(trimmedValue)
+    const hasScheme = /^[a-z][a-z\d+.-]*:/i.test(trimmedValue);
+    const normalizedValue = hasScheme
       ? trimmedValue
-      : `https://${trimmedValue}`;
+      : /^[^\s]+\.[^\s]+$/.test(trimmedValue)
+        ? `https://${trimmedValue}`
+        : '';
+    if (!normalizedValue) {
+      return null;
+    }
     const parsedUrl = new URL(normalizedValue);
-    return ['http:', 'https:'].includes(parsedUrl.protocol) ? parsedUrl : null;
+    if (!parsedUrl.protocol || isForbiddenLinkProtocol(parsedUrl.protocol)) {
+      return null;
+    }
+    return parsedUrl;
   } catch {
     return null;
   }
 }
+
+export { getValidWebLinkUrl as getValidUrl };
 
 function getTitleFromHostname(url) {
   const hostnameWords = new URL(url).hostname.split('.').filter(Boolean);
@@ -42,7 +58,7 @@ async function loadPageTitle(url) {
   }
 }
 
-function WebLinkWindow({ initialLink, onConfirm, onCancel, validateName }) {
+function WebLinkWindow({ initialLink, onConfirm, onCancel, validateName, dialogTitle = "New Web Link" }) {
   const [url, setUrl] = useState(initialLink?.url ?? '');
   const [title, setTitle] = useState(initialLink?.title ?? '');
   const [automaticName, setAutomaticName] = useState(!initialLink);
@@ -50,9 +66,13 @@ function WebLinkWindow({ initialLink, onConfirm, onCancel, validateName }) {
   const requestRef = useRef(null);
   const requestUrlRef = useRef('');
   const immediateRequestUrlRef = useRef('');
+  const currentUrl = getValidWebLinkUrl(url);
+  const isHttpLink = currentUrl
+    ? ["http:", "https:"].includes(currentUrl.protocol)
+    : false;
 
   function startTitleRequest(requestedUrl) {
-    const validUrl = getValidUrl(requestedUrl);
+    const validUrl = getValidWebLinkUrl(requestedUrl);
     if (!validUrl) {
       return null;
     }
@@ -75,11 +95,16 @@ function WebLinkWindow({ initialLink, onConfirm, onCancel, validateName }) {
       return undefined;
     }
 
-    const validUrl = getValidUrl(url);
+    const validUrl = getValidWebLinkUrl(url);
     if (!validUrl) {
       setTitle('');
       requestUrlRef.current = '';
       immediateRequestUrlRef.current = '';
+      return undefined;
+    }
+    if (!["http:", "https:"].includes(validUrl.protocol)) {
+      setAutomaticName(false);
+      setTitle('');
       return undefined;
     }
 
@@ -95,9 +120,14 @@ function WebLinkWindow({ initialLink, onConfirm, onCancel, validateName }) {
   }, [url, automaticName]);
 
   function handleConfirm() {
-    const validUrl = getValidUrl(url);
+    if (isForbiddenLinkProtocol(url)) {
+      setError('This link protocol is not allowed.');
+      return;
+    }
+
+    const validUrl = getValidWebLinkUrl(url);
     if (!validUrl) {
-      setError('Enter a valid http or https URL.');
+      setError('Enter a valid URL or protocol link.');
       return;
     }
 
@@ -106,7 +136,9 @@ function WebLinkWindow({ initialLink, onConfirm, onCancel, validateName }) {
         ? requestRef.current.promise
         : startTitleRequest(validUrl.href)
       : null;
-    const finalTitle = automaticName ? title.trim() || validUrl.hostname : title.trim();
+    const finalTitle = automaticName
+      ? title.trim() || validUrl.hostname
+      : title.trim();
 
     if (!finalTitle) {
       setError('Please enter a title.');
@@ -125,7 +157,7 @@ function WebLinkWindow({ initialLink, onConfirm, onCancel, validateName }) {
   return (
     <div className="tdocs-files-prompt-overlay">
       <div className="tdocs-files-prompt-card" role="dialog" aria-modal="true" aria-labelledby="web-link-title">
-        <div id="web-link-title" className="tdocs-files-prompt-title">New Web Link</div>
+        <div id="web-link-title" className="tdocs-files-prompt-title">{dialogTitle}</div>
         <label className="tdocs-files-prompt-label">
           <span>URL</span>
           <input
@@ -136,7 +168,7 @@ function WebLinkWindow({ initialLink, onConfirm, onCancel, validateName }) {
               setError('');
             }}
             onBlur={() => {
-              const normalizedUrl = getValidUrl(url);
+              const normalizedUrl = getValidWebLinkUrl(url);
               if (normalizedUrl) {
                 setUrl(normalizedUrl.href);
               }
@@ -160,9 +192,10 @@ function WebLinkWindow({ initialLink, onConfirm, onCancel, validateName }) {
           <input
             type="checkbox"
             checked={automaticName}
+            disabled={!isHttpLink}
             onChange={(event) => {
               if (event.target.checked) {
-                const validUrl = getValidUrl(url);
+                const validUrl = getValidWebLinkUrl(url);
                 immediateRequestUrlRef.current = validUrl?.href ?? '';
                 if (validUrl) {
                   setTitle('');
