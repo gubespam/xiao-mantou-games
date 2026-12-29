@@ -115,6 +115,34 @@ function PlaceholderTabScreen({ title, message }) {
 }
 
 function TDocs() {
+  useEffect(() => {
+    const favicon = document.querySelector('link[rel="icon"]');
+    if (!favicon) {
+      throw new Error("The page is missing its favicon link.");
+    }
+
+    const previousHref = favicon.getAttribute("href");
+    const previousSizes = favicon.getAttribute("sizes");
+    favicon.setAttribute(
+      "href",
+      `${import.meta.env.BASE_URL}tdocs-file-icon.svg?v=1`,
+    );
+    favicon.setAttribute("sizes", "any");
+
+    return () => {
+      if (previousHref === null) {
+        favicon.removeAttribute("href");
+      } else {
+        favicon.setAttribute("href", previousHref);
+      }
+      if (previousSizes === null) {
+        favicon.removeAttribute("sizes");
+      } else {
+        favicon.setAttribute("sizes", previousSizes);
+      }
+    };
+  }, []);
+
   const initializedUsers = initializeTDocsStorage(window.localStorage);
   const username = loadCurrentUserFromStorage(window.localStorage, initializedUsers);
   const [searchParams, setSearchParams] = useSearchParams();
