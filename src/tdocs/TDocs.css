@@ -181,6 +181,40 @@
   cursor: pointer;
 }
 
+.tdocs-invalid-macro-notice,
+.tdocs-file-operation-notice {
+  border: 1px solid #8b4242;
+  border-radius: 8px;
+  background: #2a1717;
+  color: #ffd0d0;
+  padding: 0.75rem 1rem;
+}
+
+.tdocs-invalid-macro-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.tdocs-invalid-macro-notice p {
+  margin: 0;
+}
+
+.tdocs-invalid-macro-notice button {
+  flex: 0 0 auto;
+  border: 1px solid #b45f5f;
+  border-radius: 6px;
+  background: #542626;
+  color: #fff;
+  padding: 0.5rem 0.75rem;
+  cursor: pointer;
+}
+
+.tdocs-file-operation-notice {
+  margin: 0.5rem 1rem;
+}
+
 .tdocs-file-editor-empty {
   color: #f4f7f4;
 }

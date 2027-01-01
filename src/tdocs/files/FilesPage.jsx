@@ -22,17 +22,42 @@ import {
   updateWebLink,
 } from './fileSystemService';
 
+function FileNodeIcon({ item }) {
+  if (item.type === 'dir') return '📁';
+  if (item.type === 'web') return '🌐';
+  if (item.type !== 'macro') return '📄';
+
+  return (
+    <svg
+      className="tdocs-files-macro-icon"
+      viewBox="0 0 24 24"
+      width="20"
+      height="20"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d="M10 8.5 16 12l-6 3.5z" />
+    </svg>
+  );
+}
+
 function FilesPage({
   tree,
   username,
   onTreeChange,
   onOpenFile,
+  onCreateMacro,
+  onStartMacroRecording,
+  onPlayMacro,
+  playbackActive = false,
   trashCans = [],
   onTrashCansChange = () => {},
 }) {
   const [directoryTree, setDirectoryTree] = useState(tree);
   const [currentPath, setCurrentPath] = useState([]);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [macroSubmenuOpen, setMacroSubmenuOpen] = useState(false);
   const [activeMenuItemKey, setActiveMenuItemKey] = useState(null);
   const [deleteMenuItemKey, setDeleteMenuItemKey] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -112,8 +137,7 @@ function FilesPage({
     [selectedItems],
   );
   const onlyFilesSelected = selectedItems.length > 0
-    && selectedTypes.size === 1
-    && selectedTypes.has('file');
+    && selectedItems.every((item) => item.type === 'file' || item.type === 'macro');
   const onlyFoldersSelected = selectedItems.length > 0
     && selectedTypes.size === 1
     && selectedTypes.has('dir');
@@ -213,6 +237,7 @@ function FilesPage({
     setPromptTarget(null);
     setNewName('');
     setMenuOpen(false);
+    setMacroSubmenuOpen(false);
     setActiveMenuItemKey(null);
     setDeleteMenuItemKey(null);
   }
@@ -259,6 +284,15 @@ function FilesPage({
   }
 
   function handleRenameItem(index, item) {
+    if (item.type === 'macro') {
+      try {
+        JSON.parse(item.content);
+      } catch {
+        setStatusMessage('Convert this invalid macro to a text file before renaming it.');
+        setActiveMenuItemKey(null);
+        return;
+      }
+    }
     setPromptKind('rename');
     setPromptTarget({ index, item });
     setNewName(item.name);
@@ -462,7 +496,7 @@ function FilesPage({
   }
 
   function handleDownloadItem(item) {
-    if (item.type !== 'file') {
+    if (item.type !== 'file' && item.type !== 'macro') {
       return;
     }
 
@@ -508,13 +542,29 @@ function FilesPage({
       nextTree = renameItem(directoryTree, currentPath, promptTarget.index, trimmedName);
     } else if (promptKind === 'file' || promptKind === 'folder') {
       nextTree = addItem(directoryTree, currentPath, promptKind, trimmedName);
+    } else if (promptKind === 'macro') {
+      const error = onCreateMacro?.(trimmedName, currentPath);
+      if (error) {
+        setStatusMessage(error);
+        setPromptKind(null);
+        setNewName('');
+        return;
+      }
+    } else if (promptKind === 'record-macro') {
+      onStartMacroRecording?.(trimmedName, currentPath);
     }
 
-    if (nextTree === directoryTree) {
+    if (
+      promptKind !== 'macro'
+      && promptKind !== 'record-macro'
+      && nextTree === directoryTree
+    ) {
       return;
     }
 
-    setDirectoryTree(nextTree);
+    if (promptKind !== 'macro' && promptKind !== 'record-macro') {
+      setDirectoryTree(nextTree);
+    }
     setPromptKind(null);
     setPromptTarget(null);
     setNewName('');
@@ -552,7 +602,7 @@ function FilesPage({
               >
                 <div className="tdocs-files-item-left">
                   <span className="tdocs-files-item-icon" aria-hidden="true">
-                    {item.type === 'web' ? '🌐' : '📄'}
+                    <FileNodeIcon item={item} />
                   </span>
                   <button
                     type="button"
@@ -560,6 +610,7 @@ function FilesPage({
                     onClick={() => item.type === 'web'
                       ? window.open(item.url, '_blank', 'noopener,noreferrer')
                       : onOpenFile?.({
+                        type: item.type,
                         name: item.name,
                         content: item.content ?? '',
                         path,
@@ -708,7 +759,7 @@ function FilesPage({
             <div className="tdocs-files-item" key={itemKey}>
               <div className="tdocs-files-item-left">
                 <span className="tdocs-files-item-icon" aria-hidden="true">
-                  {item.type === 'dir' ? '📁' : item.type === 'web' ? '🌐' : '📄'}
+                  <FileNodeIcon item={item} />
                 </span>
                 {item.type === 'dir' ? (
                   <button
@@ -725,6 +776,7 @@ function FilesPage({
                     onClick={() => item.type === 'web'
                       ? window.open(item.url, '_blank', 'noopener,noreferrer')
                       : onOpenFile?.({
+                        type: item.type,
                         name: item.name,
                         content: item.content ?? '',
                         path: [...currentPath, item.name],
@@ -774,7 +826,7 @@ function FilesPage({
                         Delete Forevermore
                       </button>
                     ) : null}
-                    {item.type === 'file' ? (
+                    {item.type === 'file' || item.type === 'macro' ? (
                       <div className="tdocs-files-submenu-container">
                         <button
                           type="button"
@@ -794,6 +846,7 @@ function FilesPage({
                         >
                           <button
                             type="button"
+                            disabled={playbackActive}
                             onClick={() => {
                               setDeleteTarget({ index, item });
                               setActiveMenuItemKey(null);
@@ -827,9 +880,20 @@ function FilesPage({
                     <button type="button" onClick={() => handleMoveItem(index, item)}>
                       Move to...
                     </button>
-                    {item.type === 'file' ? (
+                    {item.type === 'file' || item.type === 'macro' ? (
                       <button type="button" onClick={() => handleDownloadItem(item)}>
                         Download
+                      </button>
+                    ) : null}
+                    {item.type === 'macro' ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onPlayMacro?.(item);
+                          setActiveMenuItemKey(null);
+                        }}
+                      >
+                        Play
                       </button>
                     ) : null}
                   </div>
@@ -843,7 +907,10 @@ function FilesPage({
           <button
             type="button"
             className="tdocs-files-add-button"
-            onClick={() => setMenuOpen((open) => !open)}
+            onClick={() => {
+              setMenuOpen((open) => !open);
+              setMacroSubmenuOpen(false);
+            }}
             aria-label="Create a new file or folder"
           >
             +
@@ -860,9 +927,28 @@ function FilesPage({
               <button type="button" onClick={handleAddWebLink}>
                 Web
               </button>
-              <button type="button" disabled>
-                Macro
-              </button>
+              <div className="tdocs-files-submenu-container tdocs-files-create-submenu-container">
+                <button
+                  type="button"
+                  aria-haspopup="menu"
+                  aria-expanded={macroSubmenuOpen}
+                  onClick={() => setMacroSubmenuOpen((open) => !open)}
+                >
+                  Macro…
+                </button>
+                <div
+                  className="tdocs-files-submenu tdocs-files-menu"
+                  role="menu"
+                  hidden={!macroSubmenuOpen}
+                >
+                  <button type="button" onClick={() => handleAddItem('macro')}>
+                    Create empty
+                  </button>
+                  <button type="button" onClick={() => handleAddItem('record-macro')}>
+                    Record
+                  </button>
+                </div>
+              </div>
             </div>
           ) : null}
         </div>
@@ -872,8 +958,17 @@ function FilesPage({
 
       {promptKind ? (
         <FileNameWindow
-          title={promptKind === 'rename' ? 'Rename item' : `New ${promptKind === 'file' ? 'file' : 'folder'}`}
+          title={promptKind === 'rename'
+            ? 'Rename item'
+            : promptKind === 'macro'
+              ? 'New macro'
+              : promptKind === 'record-macro'
+                ? 'Record a macro'
+                : `New ${promptKind === 'file' ? 'file' : 'folder'}`}
           isFolder={promptKind === 'folder'}
+          isMacro={promptKind === 'macro'
+            || promptKind === 'record-macro'
+            || (promptKind === 'rename' && promptTarget?.item.type === 'macro')}
           value={newName}
           onChange={setNewName}
           onConfirm={handleConfirmNewItem}

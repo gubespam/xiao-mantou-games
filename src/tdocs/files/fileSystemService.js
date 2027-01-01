@@ -20,6 +20,14 @@ export function createFileNode(name, content = '') {
   };
 }
 
+export function createMacroNode(macro, name = macro?.name) {
+  return {
+    type: 'macro',
+    name,
+    content: JSON.stringify({ ...macro, name }),
+  };
+}
+
 export function createWebLinkNode(url, title, id) {
   return {
     type: 'web',
@@ -126,7 +134,7 @@ export function getDescendantItems(tree, folderPath) {
 
       if (child.type === 'dir') {
         visit(child, childPath);
-      } else if (child.type === 'file' || child.type === 'web') {
+      } else if (child.type === 'file' || child.type === 'macro' || child.type === 'web') {
         items.push({ item: child, path: childPath });
       }
     }
@@ -157,6 +165,70 @@ export function addItem(tree, pathSegments, kind, name) {
     kind === 'folder' ? createDirectoryNode(name) : createFileNode(name, ''),
   );
 
+  return nextTree;
+}
+
+export function addMacroNode(tree, pathSegments, macro) {
+  const nextTree = cloneTree(tree);
+  const currentDirectory = findDirectoryByPath(nextTree, pathSegments);
+  const name = String(macro?.name ?? '').trim();
+
+  if (!currentDirectory) {
+    return { tree, error: 'The destination folder no longer exists.' };
+  }
+  if (!name) {
+    return { tree, error: 'Please enter a macro name.' };
+  }
+  if (currentDirectory.children?.some(
+    (child) => child.name?.toLowerCase() === name.toLowerCase(),
+  )) {
+    return { tree, error: 'That name already exists in this directory.' };
+  }
+
+  currentDirectory.children ??= [];
+  currentDirectory.children.push(createMacroNode(macro, name));
+  return { tree: nextTree, error: '' };
+}
+
+export function updateMacroNode(tree, pathSegments, macroId, macro) {
+  const nextTree = cloneTree(tree);
+  const currentDirectory = findDirectoryByPath(nextTree, pathSegments);
+  const node = currentDirectory?.children?.find((child) => {
+    if (child.type !== 'macro') return false;
+    try {
+      return JSON.parse(child.content).id === macroId;
+    } catch {
+      return false;
+    }
+  });
+  const name = String(macro?.name ?? '').trim();
+
+  if (!node) {
+    return { tree, error: 'This macro could not be found.' };
+  }
+  if (!name) {
+    return { tree, error: 'Please enter a macro name.' };
+  }
+  if (currentDirectory.children.some(
+    (child) => child !== node && child.name?.toLowerCase() === name.toLowerCase(),
+  )) {
+    return { tree, error: 'That name already exists in this directory.' };
+  }
+
+  node.name = name;
+  node.content = JSON.stringify({ ...macro, name });
+  return { tree: nextTree, error: '' };
+}
+
+export function convertMacroNodeToTextFile(tree, pathSegments, nodeName) {
+  const nextTree = cloneTree(tree);
+  const currentDirectory = findDirectoryByPath(nextTree, pathSegments);
+  const node = currentDirectory?.children?.find(
+    (child) => child.type === 'macro' && child.name === nodeName,
+  );
+
+  if (!node) return tree;
+  node.type = 'file';
   return nextTree;
 }
 
@@ -198,7 +270,15 @@ export function renameItem(tree, pathSegments, index, name) {
     return tree;
   }
 
-  currentDirectory.children[index].name = name;
+  const item = currentDirectory.children[index];
+  if (item.type === 'macro') {
+    try {
+      item.content = JSON.stringify({ ...JSON.parse(item.content), name });
+    } catch {
+      return tree;
+    }
+  }
+  item.name = name;
   return nextTree;
 }
 
@@ -206,7 +286,7 @@ export function updateFileContent(tree, pathSegments, fileName, content) {
   const nextTree = cloneTree(tree);
   const currentDirectory = findDirectoryByPath(nextTree, pathSegments);
   const file = currentDirectory?.children?.find(
-    (child) => child.type === 'file' && child.name === fileName,
+    (child) => (child.type === 'file' || child.type === 'macro') && child.name === fileName,
   );
 
   if (!file) {
@@ -296,7 +376,7 @@ export function collapseDescendantFolders(tree, folderPath) {
   }
 
   const flattenedItems = (folder.children ?? []).filter(
-    (child) => child.type === 'file' || child.type === 'web',
+    (child) => child.type === 'file' || child.type === 'macro' || child.type === 'web',
   );
   const usedNames = new Set(
     flattenedItems.map((item) => item.name.toLowerCase()),
@@ -306,7 +386,7 @@ export function collapseDescendantFolders(tree, folderPath) {
     for (const child of directory.children ?? []) {
       if (child.type === 'dir') {
         collectDescendants(child);
-      } else if (child.type === 'file' || child.type === 'web') {
+      } else if (child.type === 'file' || child.type === 'macro' || child.type === 'web') {
         flattenedItems.push(child);
       }
     }
@@ -321,13 +401,19 @@ export function collapseDescendantFolders(tree, folderPath) {
   for (let index = 0; index < flattenedItems.length; index += 1) {
     const item = flattenedItems[index];
     if (index < (folder.children ?? []).filter(
-      (child) => child.type === 'file' || child.type === 'web',
+      (child) => child.type === 'file' || child.type === 'macro' || child.type === 'web',
     ).length) {
       continue;
     }
     item.name = getUniqueFlattenedName(item, usedNames);
     if (item.type === 'web') {
       item.title = item.name;
+    } else if (item.type === 'macro') {
+      try {
+        item.content = JSON.stringify({ ...JSON.parse(item.content), name: item.name });
+      } catch {
+        // Preserve malformed macro content for the editor's recovery flow.
+      }
     }
   }
 

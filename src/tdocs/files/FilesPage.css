@@ -49,3 +49,16 @@
   stroke-linejoin: round;
   stroke-width: 2;
 }
+
+.tdocs-files-macro-icon {
+  display: block;
+  color: #f4f7f4;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+.tdocs-files-macro-icon path {
+  fill: currentColor;
+  stroke: none;
+}

@@ -79,6 +79,10 @@ function MacroEditorTab({
   onStartRecording = () => {},
   onPlayMacro = () => {},
   playbackActive = false,
+  fileMode = false,
+  macro: fileMacro = null,
+  onMacroChange = () => {},
+  onMacroNameChange,
 }) {
   const commandEntries = useMemo(() => getCommandEntries(commandLibrary), []);
   const commandsById = useMemo(
@@ -108,11 +112,19 @@ function MacroEditorTab({
   const [macroToDelete, setMacroToDelete] = useState(null);
   const [macroToPlay, setMacroToPlay] = useState(null);
   const [macroInputValues, setMacroInputValues] = useState({});
+  const [macroNameError, setMacroNameError] = useState("");
+  const [macroNameDraft, setMacroNameDraft] = useState(fileMacro?.name ?? "");
   const [draggedActionId, setDraggedActionId] = useState(null);
   const [dropTarget, setDropTarget] = useState(null);
   const commandPickerRef = useRef(null);
 
-  const selectedMacro = macros.find((macro) => macro.id === selectedMacroId) ?? null;
+  const selectedMacro = fileMode
+    ? fileMacro
+    : macros.find((macro) => macro.id === selectedMacroId) ?? null;
+
+  useEffect(() => {
+    if (fileMode) setMacroNameDraft(fileMacro?.name ?? "");
+  }, [fileMode, fileMacro?.name]);
 
   useEffect(() => {
     if (!commandPickerOpen) {
@@ -142,9 +154,15 @@ function MacroEditorTab({
       return;
     }
 
+    const updatedMacro = updater(selectedMacro);
+    if (fileMode) {
+      onMacroChange(updatedMacro);
+      return;
+    }
+
     updateMacroList((currentMacros) =>
       currentMacros.map((macro) =>
-        macro.id === selectedMacro.id ? updater(macro) : macro,
+        macro.id === selectedMacro.id ? updatedMacro : macro,
       ),
     );
   }
@@ -237,6 +255,12 @@ function MacroEditorTab({
   }
 
   function updateMacroName(nextName) {
+    if (fileMode && onMacroNameChange) {
+      const error = onMacroNameChange(nextName);
+      setMacroNameError(error || "");
+      return;
+    }
+    setMacroNameError("");
     updateSelectedMacro((macro) => ({ ...macro, name: nextName }));
   }
 
@@ -430,7 +454,7 @@ function MacroEditorTab({
     );
   }
 
-  if (!selectedMacro) {
+  if (!selectedMacro && !fileMode) {
     return (
       <section className="tdocs-tab-screen tdocs-macros-screen">
         <div className="tdocs-smart-folders-header">
@@ -628,27 +652,58 @@ function MacroEditorTab({
 
   return (
     <section className="tdocs-tab-screen tdocs-macro-editor-screen">
-      <div className="tdocs-files-topbar">
-        <button
-          type="button"
-          className="tdocs-files-back-button"
-          onClick={() => onSelectedMacroIdChange(null)}
-          aria-label="Back to macros"
-        >
-          ←
-        </button>
-        <div className="tdocs-files-path-label">Macro editor</div>
-      </div>
+      {!fileMode ? (
+        <div className="tdocs-files-topbar">
+          <button
+            type="button"
+            className="tdocs-files-back-button"
+            onClick={() => onSelectedMacroIdChange(null)}
+            aria-label="Back to macros"
+          >
+            ←
+          </button>
+          <div className="tdocs-files-path-label">Macro editor</div>
+        </div>
+      ) : null}
       <div className="tdocs-macro-editor-header">
-        <label className="tdocs-macro-name-field">
-          <span>Macro name</span>
-          <input
-            type="text"
-            value={selectedMacro.name}
-            onChange={(event) => updateMacroName(event.target.value)}
-            placeholder="New macro"
-          />
-        </label>
+        <div className="tdocs-macro-file-name-row">
+          <label className="tdocs-macro-name-field">
+            <span>Macro name</span>
+            <input
+              type="text"
+              value={fileMode ? macroNameDraft : selectedMacro.name}
+              onChange={(event) => fileMode
+                ? setMacroNameDraft(event.target.value)
+                : updateMacroName(event.target.value)}
+              onBlur={() => {
+                if (fileMode && macroNameDraft !== selectedMacro.name) {
+                  updateMacroName(macroNameDraft);
+                }
+              }}
+              onKeyDown={(event) => {
+                if (fileMode && event.key === "Enter") {
+                  event.preventDefault();
+                  updateMacroName(macroNameDraft);
+                  event.currentTarget.blur();
+                }
+              }}
+              placeholder="New macro"
+            />
+          </label>
+          {fileMode ? (
+            <button
+              type="button"
+              className="tdocs-macro-inline-button"
+              disabled={playbackActive}
+              onClick={() => requestPlay(selectedMacro)}
+            >
+              Play
+            </button>
+          ) : null}
+        </div>
+        {macroNameError ? (
+          <div className="tdocs-macro-error" role="alert">{macroNameError}</div>
+        ) : null}
       </div>
 
       <div className="tdocs-macro-inputs-panel">

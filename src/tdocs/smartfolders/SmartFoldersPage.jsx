@@ -484,6 +484,7 @@ function SmartFoldersPage({
           const openFolder = () => onOpenFolder(itemPath);
           const openFile = () =>
             onOpenFile({
+              type: item.type,
               name: item.name,
               content: item.content ?? "",
               path: itemPath,
@@ -492,7 +493,19 @@ function SmartFoldersPage({
             <div className="tdocs-files-item" key={itemKey}>
               <div className="tdocs-files-item-left">
                 <span className="tdocs-files-item-icon" aria-hidden="true">
-                  {item.type === "dir" ? "📁" : "📄"}
+                  {item.type === "dir" ? "📁" : item.type === "macro" ? (
+                    <svg
+                      className="tdocs-files-macro-icon"
+                      viewBox="0 0 24 24"
+                      width="20"
+                      height="20"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M10 8.5 16 12l-6 3.5z" />
+                    </svg>
+                  ) : "📄"}
                 </span>
                 <button
                   type="button"

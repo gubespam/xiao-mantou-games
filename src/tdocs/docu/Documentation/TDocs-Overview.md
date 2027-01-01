@@ -9,7 +9,7 @@ remaining settings sections. Start at the
 ## Tabs
 
 - [Files](../Files/Files.md) browses the directory tree and provides actions
-	for files and folders.
+	for files, macros, and folders.
 - [Edit File](../Edit-File/File-Editor.md) edits a file selected from Files or
 	from a Smart Folder result.
 - [Trashes](../Trashes/Trash-Cans.md) stores items moved from Files and provides
@@ -55,7 +55,7 @@ folder names. The `trash` parameter stores the selected trash-can ID. These
 values make the Files location and selected can part of the page URL. The file
 currently open in Edit File is different: it is held in page state, not in the
 URL. Reloading the page clears that selection, though saved file contents
-remain in the file tree.
+remain in the file tree. Older links using `tab=macros` are redirected to Files.
 
 The selected documentation page is stored in the `doc` query parameter as a
 path relative to the documentation folder without the `.md` suffix. Without a
@@ -66,11 +66,12 @@ Editorial planning files are not published pages.
 
 ## Local data
 
-TDocs reads and writes the file tree, trash cans, Smart Folders, macros, and
-trash automation's last-run timestamp in browser `localStorage`. These values
-are stored under a per-user namespace. The initial **Default User** receives
-existing TDocs values through a one-time migration; the global users registry
-and current-user pointer remain outside the per-user namespace. Deleting a user
-removes their scoped TDocs values. This data belongs to the current
-browser profile and site storage. It is not a cloud sync or a backup; clearing
-that browser storage can remove it.
+TDocs reads and writes the file tree, trash cans, Smart Folders, and trash
+automation's last-run timestamp in browser `localStorage`. Macro files are
+stored in the file tree. Existing per-user macro data is migrated from its
+legacy storage key the first time TDocs loads it. The initial **Default User**
+receives existing TDocs values through a one-time migration; the global users
+registry and current-user pointer remain outside the per-user namespace.
+Deleting a user removes their scoped TDocs values. This data belongs to the
+current browser profile and site storage. It is not a cloud sync or a backup;
+clearing that browser storage can remove it.

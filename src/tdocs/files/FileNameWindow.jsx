@@ -3,6 +3,7 @@ import React, { useState } from "react";
 function FileNameWindow({
   title,
   isFolder,
+  isMacro = false,
   value,
   onChange,
   onConfirm,
@@ -11,8 +12,8 @@ function FileNameWindow({
   inputRef,
 }) {
   const [promptError, setPromptError] = useState("");
-  const labelText = isFolder ? "Folder name" : "File name";
-  const placeholder = isFolder ? "New folder" : "example.txt";
+  const labelText = isFolder ? "Folder name" : isMacro ? "Macro name" : "File name";
+  const placeholder = isFolder ? "New folder" : isMacro ? "New macro" : "example.txt";
 
   function handleChange(nextValue) {
     onChange(nextValue);

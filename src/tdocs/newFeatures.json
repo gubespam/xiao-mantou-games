@@ -26,5 +26,9 @@
   {
     "key": "outline-link-bullets",
     "name": "Outline Link Bullets"
+  },
+  {
+    "key": "macro-files",
+    "name": "Macros as Files"
   }
 ]

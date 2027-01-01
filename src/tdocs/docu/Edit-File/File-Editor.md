@@ -2,11 +2,26 @@
 
 ## Open a file
 
-Select a file in Files to open it in the Edit File tab. The editor header shows
-the file's path. The tab can also be opened without a selected file; in that
-case it prompts you to choose one from Files. Closing the editor clears the
-selection and shows that prompt. Selecting another file opens that file in the
-editor.
+Select a regular file or macro in Files to open it in the Edit File tab. The
+tab keeps the same path header and close button for both editor types. The tab
+can also be opened without a selected file; in that case it prompts you to
+choose one from Files. Closing the editor clears the selection and shows that
+prompt. Selecting another item opens it in the appropriate editor.
+
+## Edit and play a macro
+
+A macro opens in the macro editor instead of the text outline editor. Change
+the macro name, add inputs, and arrange its actions there; edits are saved to
+the macro file in the file tree. The file name follows the macro name, and a
+name already used in the same folder prevents the rename. Use **Play** in the
+editor or the macro's Files action menu. If the macro has inputs, enter their
+values before it runs. While it plays, the app is locked except for the
+floating **Stop** control.
+
+If a macro file's contents are invalid, TDocs preserves them and displays an
+error instead of opening the text editor. Choose **Convert to text file** to
+permanently change its type; the original contents are kept exactly and can
+then be edited as a regular file.
 
 ## Edit the outline
 

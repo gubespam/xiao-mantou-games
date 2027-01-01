@@ -1,11 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  addMacroNode,
   collapseDescendantFolders,
+  convertMacroNodeToTextFile,
   createDirectoryNode,
   createFileNode,
+  createMacroNode,
   createWebLinkNode,
   getDescendantItems,
+  renameItem,
+  updateMacroNode,
 } from "./files/fileSystemService.js";
 
 test("descendant items follow directory-tree order and include their paths", () => {
@@ -13,6 +18,13 @@ test("descendant items follow directory-tree order and include their paths", () 
     createFileNode("outside.txt"),
     createDirectoryNode("Research", [
       createFileNode("zeta.md"),
+      createMacroNode({
+        id: "macro-1",
+        version: 1,
+        name: "Report",
+        inputs: [],
+        actions: [],
+      }),
       createDirectoryNode("Sources", [
         createWebLinkNode("https://example.com", "Reference", "reference"),
         createFileNode("alpha.txt"),
@@ -25,11 +37,55 @@ test("descendant items follow directory-tree order and include their paths", () 
     getDescendantItems(tree, ["Research"]).map(({ item, path }) => [item.name, path]),
     [
       ["zeta.md", ["Research", "zeta.md"]],
+      ["Report", ["Research", "Report"]],
       ["Reference", ["Research", "Sources", "Reference"]],
       ["alpha.txt", ["Research", "Sources", "alpha.txt"]],
     ],
   );
   assert.deepEqual(getDescendantItems(tree, ["Missing"]), []);
+});
+
+test("macro nodes are added, renamed with their JSON name, and converted losslessly", () => {
+  const macro = {
+    id: "macro-1",
+    version: 1,
+    name: "Plan",
+    inputs: [],
+    actions: [],
+  };
+  const tree = createDirectoryNode("root", [
+    createFileNode("notes.txt", "notes"),
+  ]);
+  const added = addMacroNode(tree, [], macro);
+
+  assert.equal(added.error, "");
+  assert.equal(added.tree.children[1].type, "macro");
+  assert.deepEqual(JSON.parse(added.tree.children[1].content), macro);
+  assert.equal(addMacroNode(added.tree, [], { ...macro, name: "NOTES.txt" }).error,
+    "That name already exists in this directory.");
+
+  const renamedFromFiles = renameItem(added.tree, [], 1, "Plan from Files");
+  assert.equal(renamedFromFiles.children[1].name, "Plan from Files");
+  assert.equal(JSON.parse(renamedFromFiles.children[1].content).name, "Plan from Files");
+
+  const renamed = updateMacroNode(added.tree, [], macro.id, { ...macro, name: "Plan 2" });
+  assert.equal(renamed.error, "");
+  assert.equal(renamed.tree.children[1].name, "Plan 2");
+  assert.equal(JSON.parse(renamed.tree.children[1].content).name, "Plan 2");
+
+  const conflictingRename = updateMacroNode(
+    added.tree,
+    [],
+    macro.id,
+    { ...macro, name: "NOTES.txt" },
+  );
+  assert.equal(conflictingRename.error, "That name already exists in this directory.");
+  assert.equal(added.tree.children[1].name, "Plan");
+
+  const originalContent = renamed.tree.children[1].content;
+  const converted = convertMacroNodeToTextFile(renamed.tree, [], "Plan 2");
+  assert.equal(converted.children[1].type, "file");
+  assert.equal(converted.children[1].content, originalContent);
 });
 
 test("collapse recursively flattens descendants and numbers duplicate names", () => {

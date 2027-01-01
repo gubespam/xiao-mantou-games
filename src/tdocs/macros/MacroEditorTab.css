@@ -49,6 +49,16 @@
   padding: 0.9rem;
 }
 
+.tdocs-macro-file-name-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.tdocs-macro-file-name-row .tdocs-macro-name-field {
+  flex: 1;
+}
+
 .tdocs-macro-name-field,
 .tdocs-macro-comment-field {
   display: flex;

@@ -13,7 +13,8 @@ non-blank name. Its criteria are:
 The location is a search scope, not a result: only its descendants are
 searched. For `/`, results are items beneath the root. A folder is not returned
 as a match for its own location, though it can be returned when searching a
-parent location.
+parent location. **Files and folders** includes macro files; **Files only**
+continues to match regular file items.
 
 ## View and manage results
 

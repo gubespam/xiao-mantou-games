@@ -105,7 +105,7 @@ test("recorded documentation actions preserve parameters in the editor", async (
   }
 });
 
-test("recorded Smart Folder create, edit, and delete actions appear in the editor", async () => {
+test("recorded Smart Folder actions and file-mode macro editor controls render", async () => {
   let macro = createMacroDraft("Smart folder workflow");
   let bindings = new Map();
 
@@ -189,6 +189,16 @@ test("recorded Smart Folder create, edit, and delete actions appear in the edito
     assert.match(editorMarkup, /Create smart folder/);
     assert.match(editorMarkup, /Edit smart folder/);
     assert.match(editorMarkup, /Delete smart folder/);
+
+    const fileModeMarkup = renderToStaticMarkup(
+      React.createElement(MacroEditorTab, {
+        fileMode: true,
+        macro: createMacroDraft("File macro"),
+      }),
+    );
+    assert.match(fileModeMarkup, /Macro name/);
+    assert.match(fileModeMarkup, />Play</);
+    assert.doesNotMatch(fileModeMarkup, /No macros yet/);
   } finally {
     await vite.close();
   }
