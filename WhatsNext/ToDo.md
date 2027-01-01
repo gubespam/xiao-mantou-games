@@ -7,3 +7,10 @@
   - fullscreen
 # files tab
 - [folder invesegate + collapse](FolderInvestigation.md)
+
+
+# Fixes
+- link editor
+	- Clicking ok in link editor should close the window
+
+- fix some z indexes

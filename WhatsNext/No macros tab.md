@@ -1,0 +1,14 @@
+Get rid of the macros tab 
+- when the app loads, if there are any macros, then migrate the data as below:
+  - create a folder in the root directory named “macros”, if it does not already exist
+  - for each macro
+    - name the file based on the name of the macro
+    - copy the contents of the macro from the old macros local storage (JSON) into the macro file content
+- enable the macro option in the create menu
+- move the macro editor to the edit file tab.
+- when user opens a file, determine the correct editor to show in the Edit File tab, based on the file type
+  - macro: macro editor
+  - other regular files: existing text file editor
+- regardless of which editor is being used
+  - the tile of the editor tab always shows as "Edit file", 
+  - the same "current file path" bar at top (with close x button) is shown
